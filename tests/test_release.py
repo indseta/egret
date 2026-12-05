@@ -31,6 +31,11 @@ class TestManifest(unittest.TestCase):
         self.assertTrue(all(0 < len(text) <= 64 and text[-1].isalnum() for text in texts), texts)
         self.assertLessEqual(set(manifest["tags"]), ADDON_TAGS)
 
+    def test_manifest_declares_the_clipboard_it_uses(self):
+        manifest = tomllib.loads((ROOT / "egret_blender" / "blender_manifest.toml").read_text(encoding="utf-8"))
+        uses_clipboard = any("window_manager.clipboard" in path.read_text(encoding="utf-8") for path in (ROOT / "egret_blender").glob("*.py"))
+        self.assertEqual("clipboard" in manifest.get("permissions", {}), uses_clipboard)
+
 
 class TestCrate(unittest.TestCase):
     def test_crate_is_ready_for_crates_io(self):
