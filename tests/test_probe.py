@@ -7,7 +7,7 @@ import types
 import unittest
 import zlib
 
-ADDON = pathlib.Path(__file__).resolve().parents[1] / "addon"
+ADDON = pathlib.Path(__file__).resolve().parents[1] / "egret_blender"
 ASSETS = pathlib.Path(__file__).resolve().parent / "blender" / "assets"
 package = types.ModuleType("bevy_probe_addon")
 package.__path__ = [str(ADDON)]
@@ -41,13 +41,13 @@ def _volume(width=4, height=8, depth=12, **options):
 
 
 def _scene(*components_per_node):
-    nodes = [{"name": f"node_{index}", "extras": {"bevy_components": json.dumps({"version": 1, "components": components}, separators=(",", ":"))}} for index, components in enumerate(components_per_node)]
+    nodes = [{"name": f"node_{index}", "extras": {"egret": json.dumps({"version": 1, "components": components}, separators=(",", ":"))}} for index, components in enumerate(components_per_node)]
     gltf = {"asset": {"version": "2.0"}, "nodes": nodes + [{"name": "plain"}], "images": [{"bufferView": 0, "mimeType": "image/png"}], "textures": [{"source": 0}], "samplers": [{}], "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 5}], "buffers": [{"byteLength": 5}]}
     return gltf, b"\x89PNG!"
 
 
 def _components(gltf, index):
-    return json.loads(gltf["nodes"][index]["extras"]["bevy_components"])["components"]
+    return json.loads(gltf["nodes"][index]["extras"]["egret"])["components"]
 
 
 class TestTextureChecks(unittest.TestCase):
@@ -147,11 +147,11 @@ class TestEmbedding(unittest.TestCase):
 
     def test_the_sky_on_the_scene_shares_textures_with_nodes(self):
         gltf, binary = _scene([{"type": "reflection_probe", "file": "/scenes/sky.ktx2"}])
-        gltf["scenes"] = [{"nodes": [0], "extras": {"bevy_components": json.dumps({"version": 1, "components": [{"type": "ambient_light", "brightness": 0.0}, {"type": "sky", "brightness": 683.0, "environment_light": None, "file": "/scenes/sky.ktx2"}]}), "other": 1}}]
+        gltf["scenes"] = [{"nodes": [0], "extras": {"egret": json.dumps({"version": 1, "components": [{"type": "ambient_light", "brightness": 0.0}, {"type": "sky", "brightness": 683.0, "environment_light": None, "file": "/scenes/sky.ktx2"}]}), "other": 1}}]
         reads = []
         gltf, binary = probe.embed_files(gltf, binary, lambda path: reads.append(path) or _ktx2())
         self.assertEqual(reads, ["/scenes/sky.ktx2"])
-        self.assertEqual(json.loads(gltf["scenes"][0]["extras"]["bevy_components"])["components"], [{"type": "ambient_light", "brightness": 0.0}, {"type": "sky", "brightness": 683.0, "environment_light": None, "texture": 1}])
+        self.assertEqual(json.loads(gltf["scenes"][0]["extras"]["egret"])["components"], [{"type": "ambient_light", "brightness": 0.0}, {"type": "sky", "brightness": 683.0, "environment_light": None, "texture": 1}])
         self.assertEqual(gltf["scenes"][0]["extras"]["other"], 1)
         self.assertEqual(_components(gltf, 0), [{"type": "reflection_probe", "texture": 1}])
 
@@ -162,7 +162,7 @@ class TestEmbedding(unittest.TestCase):
         self.assertEqual((len(embedded["images"]), len(embedded["samplers"]), embedded_binary), (1, 1, binary))
 
     def test_scenes_without_buffers_get_one(self):
-        gltf = {"asset": {"version": "2.0"}, "nodes": [{"name": "probe", "extras": {"bevy_components": json.dumps({"version": 1, "components": [{"type": "reflection_probe", "file": "room.ktx2"}]})}}]}
+        gltf = {"asset": {"version": "2.0"}, "nodes": [{"name": "probe", "extras": {"egret": json.dumps({"version": 1, "components": [{"type": "reflection_probe", "file": "room.ktx2"}]})}}]}
         gltf, binary = probe.embed_files(gltf, b"", lambda path: b"ktx2")
         self.assertEqual((gltf["buffers"], gltf["bufferViews"], binary), ([{"byteLength": 4}], [{"buffer": 0, "byteOffset": 0, "byteLength": 4}], b"ktx2"))
 

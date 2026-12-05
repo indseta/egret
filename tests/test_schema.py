@@ -7,9 +7,9 @@ import types
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "importer" / "tests" / "assets" / "bevy_components_schema.json"
+FIXTURE = ROOT / "egret_bevy" / "tests" / "assets" / "egret_schema.json"
 package = types.ModuleType("bevy_schema_addon")
-package.__path__ = [str(ROOT / "addon")]
+package.__path__ = [str(ROOT / "egret_blender")]
 sys.modules.setdefault("bevy_schema_addon", package)
 schema = importlib.import_module("bevy_schema_addon.schema")
 

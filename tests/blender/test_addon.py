@@ -291,12 +291,12 @@ def setUpModule():
 
 def tearDownModule():
     uninstall_addon()
-    if hasattr(bpy.types.Object, "bevy_component_data") or _operator_exists("bevy_components.add"):
-        raise AssertionError("Bevy Components did not unregister cleanly")
+    if hasattr(bpy.types.Object, "bevy_component_data") or _operator_exists("egret.add"):
+        raise AssertionError("Egret did not unregister cleanly")
 
 
 def _encoder_available():
-    spec = importlib.util.spec_from_file_location("bevy_encoder", Path(__file__).resolve().parents[2] / "addon" / "encoder.py")
+    spec = importlib.util.spec_from_file_location("bevy_encoder", Path(__file__).resolve().parents[2] / "egret_blender" / "encoder.py")
     encoder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(encoder)
     try:
@@ -337,9 +337,9 @@ def _named_textures(gltf, components):
 
 def _extras(gltf, node):
     extras = node.get("extras")
-    if not isinstance(extras, dict) or "bevy_components" not in extras:
+    if not isinstance(extras, dict) or "egret" not in extras:
         return extras
-    data = json.loads(extras["bevy_components"])
+    data = json.loads(extras["egret"])
     return {**data, "components": _named_textures(gltf, data["components"])}
 
 
@@ -464,7 +464,7 @@ class RemovedGizmo:
 class FakePanel:
     def __init__(self, test):
         self.layout = FakeLayout(test)
-        self.bl_label = "Bevy Components"
+        self.bl_label = "Components"
 
 
 def _collider_lines(obj, item, limit, batches=False):
@@ -574,7 +574,7 @@ class TestRegistration(unittest.TestCase):
         self.assertTrue(hasattr(bpy.types.Scene, "bevy_collision_layers"))
         self.assertTrue(hasattr(bpy.types.Scene, "bevy_component_overview"))
         self.assertTrue(hasattr(bpy.types.Collection, "bevy_prefab"))
-        for idname in ("bevy_components.fit_collider", "bevy_components.add", "bevy_components.remove", "bevy_components.duplicate", "bevy_components.copy_component_to_selected", "bevy_components.reset", "bevy_components.move", "bevy_components.lod_preset", "bevy_components.set_collision_layers", "bevy_components.pick_sound", "bevy_components.pick_file", "bevy_components.define_fields", "bevy_components.definition_add", "bevy_components.definition_remove", "bevy_components.field_add", "bevy_components.field_remove", "bevy_components.field_move", "bevy_components.copy_to_selected", "bevy_components.validate", "bevy_components.cancel_export", "bevy_components.unwrap_lightmap", "bevy_components.bake_lighting", "bevy_components.play", "bevy_components.stop_game", "bevy_components.show_game_output", "bevy_components.cancel_bake", "bevy_components.export_all_scenes", "bevy_components.copy_component", "bevy_components.copy_components", "bevy_components.paste_components", "bevy_components.save_preset", "bevy_components.apply_preset", "bevy_components.remove_preset", "bevy_components.edit_as_text", "bevy_components.apply_text", "bevy_components.select_by_component", "export_scene.bevy_gltf"):
+        for idname in ("egret.fit_collider", "egret.add", "egret.remove", "egret.duplicate", "egret.copy_component_to_selected", "egret.reset", "egret.move", "egret.lod_preset", "egret.set_collision_layers", "egret.pick_sound", "egret.pick_file", "egret.define_fields", "egret.definition_add", "egret.definition_remove", "egret.field_add", "egret.field_remove", "egret.field_move", "egret.copy_to_selected", "egret.validate", "egret.cancel_export", "egret.unwrap_lightmap", "egret.bake_lighting", "egret.play", "egret.stop_game", "egret.show_game_output", "egret.cancel_bake", "egret.export_all_scenes", "egret.copy_component", "egret.copy_components", "egret.paste_components", "egret.save_preset", "egret.apply_preset", "egret.remove_preset", "egret.edit_as_text", "egret.apply_text", "egret.select_by_component", "export_scene.bevy_gltf"):
             self.assertTrue(_operator_exists(idname), idname)
         for idname in ("BEVY_MT_component_add", "BEVY_MT_component_add_physics", "BEVY_MT_component_add_rendering", "BEVY_MT_component_add_lighting", "BEVY_MT_component_add_presets", "BEVY_MT_component_remove_presets", "BEVY_MT_component_context_menu", "BEVY_MT_object_context_menu", "BEVY_MT_object_menu", "BEVY_MT_select_by_component", "BEVY_PT_object_properties", "BEVY_PT_view_sidebar", "BEVY_PT_view_overview", "BEVY_PT_view_export", "BEVY_PT_view_play", "BEVY_PT_scene_definitions", "BEVY_PT_scene_collision_layers", "BEVY_PT_collection_prefab", "BEVY_PT_world_sky", "BEVY_PT_world_ambient_light", "BEVY_PT_overlay", "BEVY_UL_definitions", "BEVY_UL_fields", "BEVY_UL_objects"):
             self.assertTrue(hasattr(bpy.types, idname), idname)
@@ -611,7 +611,7 @@ class TestRegistration(unittest.TestCase):
             addon.unregister()
         finally:
             bpy.ops.preferences.addon_enable(module=addon.__name__)
-        self.assertTrue(_operator_exists("bevy_components.add"))
+        self.assertTrue(_operator_exists("egret.add"))
 
     def test_add_menus_search_on_key_press(self):
         for menu in (addon.menu.BEVY_MT_component_add, addon.menu.BEVY_MT_component_add_physics, addon.menu.BEVY_MT_component_add_rendering, addon.menu.BEVY_MT_component_add_lighting, addon.menu.BEVY_MT_component_add_presets):
@@ -623,7 +623,7 @@ class TestRegistration(unittest.TestCase):
         add_component(obj, "CUSTOM", custom_type="game::Kept")
         bpy.ops.preferences.addon_disable(module=addon.__name__)
         self.assertFalse(hasattr(bpy.types.Object, "bevy_component_data"))
-        self.assertFalse(_operator_exists("bevy_components.add"))
+        self.assertFalse(_operator_exists("egret.add"))
         self.assertFalse(any(getattr(handler, "__name__", "") == "export_on_save" for handler in bpy.app.handlers.save_post))
         bpy.ops.preferences.addon_enable(module=addon.__name__)
         self.assertEqual(obj.bevy_component_data.components[0].custom_type, "game::Kept")
@@ -637,7 +637,7 @@ class TestOperators(unittest.TestCase):
 
     def test_add_rejects_duplicates_except_custom(self):
         add_component(self.obj, "COLLIDER")
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="COLLIDER"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="COLLIDER"), {"CANCELLED"})
         add_component(self.obj, "CUSTOM")
         add_component(self.obj, "CUSTOM")
         self.assertEqual([item["type"] for item in _stored(self.obj)["components"]], ["collider", "custom", "custom"])
@@ -651,16 +651,16 @@ class TestOperators(unittest.TestCase):
     def test_remove(self):
         add_component(self.obj, "COLLIDER")
         add_component(self.obj, "RIGID_BODY")
-        self.assertEqual(bpy.ops.bevy_components.remove(index=5), {"CANCELLED"})
-        self.assertEqual(bpy.ops.bevy_components.remove(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.remove(index=5), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.remove(index=0), {"FINISHED"})
         self.assertEqual(_stored(self.obj)["components"], [STATIC_BODY])
-        bpy.ops.bevy_components.remove(index=0)
-        self.assertNotIn("bevy_components", self.obj.keys())
+        bpy.ops.egret.remove(index=0)
+        self.assertNotIn("egret", self.obj.keys())
 
     def test_lod_presets(self):
         add_component(self.obj, "COLLIDER")
         add_component(self.obj, "VISIBILITY_RANGE")
-        self.assertEqual(bpy.ops.bevy_components.lod_preset(index=0, preset="FAR"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.lod_preset(index=0, preset="FAR"), {"CANCELLED"})
         for preset, start, end in (("NEAR", [0.0, 0.0], [20.0, 25.0]), ("MID", [20.0, 25.0], [80.0, 85.0]), ("FAR", [80.0, 85.0], [250.0, 260.0])):
             apply_lod_preset(self.obj, preset)
             stored = _stored(self.obj)["components"][1]
@@ -673,7 +673,7 @@ class TestOperators(unittest.TestCase):
         add_component(first, "RIGID_BODY")
         second = add_empty("second", (0, 0, 0))
         select(self.obj, first, second)
-        self.assertEqual(bpy.ops.bevy_components.copy_to_selected(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_to_selected(), {"FINISHED"})
         for obj in (first, second):
             self.assertEqual(_stored(obj), _stored(self.obj))
             self.assertEqual(tuple(obj.bevy_component_data.components[0].collider_size), (1.0, 2.0, 3.0))
@@ -682,12 +682,12 @@ class TestOperators(unittest.TestCase):
 
     def test_validate(self):
         add_component(self.obj, "VISIBILITY_RANGE")
-        self.assertEqual(bpy.ops.bevy_components.validate(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.validate(), {"FINISHED"})
         item = add_component(self.obj, "CUSTOM", custom_json="{broken")
         with self.assertRaises(RuntimeError):
-            bpy.ops.bevy_components.validate()
+            bpy.ops.egret.validate()
         item.custom_json = "[1, 2]"
-        self.assertEqual(bpy.ops.bevy_components.validate(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.validate(), {"FINISHED"})
 
     def test_disabled_components_are_not_stored_or_validated(self):
         add_component(self.obj, "RIGID_BODY", rigid_body_kind="DYNAMIC")
@@ -696,10 +696,10 @@ class TestOperators(unittest.TestCase):
         collider.enabled = False
         self.assertEqual(_stored(self.obj)["components"], [DYNAMIC_BODY])
         with self.assertRaises(RuntimeError):
-            bpy.ops.bevy_components.validate()
+            bpy.ops.egret.validate()
         custom.enabled = False
         self.assertEqual(_stored(self.obj)["components"], [DYNAMIC_BODY])
-        self.assertEqual(bpy.ops.bevy_components.validate(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.validate(), {"FINISHED"})
         collider.enabled = True
         self.assertEqual([item["type"] for item in _stored(self.obj)["components"]], ["rigid_body", "collider"])
 
@@ -707,8 +707,8 @@ class TestOperators(unittest.TestCase):
         add_component(self.obj, "COLLIDER")
         add_component(self.obj, "CUSTOM", custom_type="game::First", custom_json='{"a": 1}')
         add_component(self.obj, "CUSTOM", custom_type="game::Last")
-        self.assertEqual(bpy.ops.bevy_components.duplicate(index=0), {"CANCELLED"})
-        self.assertEqual(bpy.ops.bevy_components.duplicate(index=1), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.duplicate(index=0), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.duplicate(index=1), {"FINISHED"})
         self.assertEqual([item["type_path"] for item in _stored(self.obj)["components"][1:]], ["game::First", "game::First", "game::Last"])
         self.assertEqual(_stored(self.obj)["components"][2]["data"], {"a": 1})
 
@@ -721,27 +721,27 @@ class TestOperators(unittest.TestCase):
         add_component(first, "CUSTOM", custom_type="game::Tag", custom_json='{"a": 0}')
         second = add_empty("second", (0, 0, 0))
         select(self.obj, first, second)
-        self.assertEqual(bpy.ops.bevy_components.copy_component_to_selected(index=0), {"FINISHED"})
-        self.assertEqual(bpy.ops.bevy_components.copy_component_to_selected(index=1), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_component_to_selected(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_component_to_selected(index=1), {"FINISHED"})
         self.assertEqual(_stored(first)["components"], [STATIC_BODY, *_stored(self.obj)["components"]])
         self.assertEqual(_stored(second), _stored(self.obj))
 
     def test_copy_needs_other_selected_objects(self):
         add_component(self.obj, "COLLIDER")
         select(self.obj)
-        self.assertFalse(bpy.ops.bevy_components.copy_component_to_selected.poll())
-        self.assertFalse(bpy.ops.bevy_components.copy_to_selected.poll())
+        self.assertFalse(bpy.ops.egret.copy_component_to_selected.poll())
+        self.assertFalse(bpy.ops.egret.copy_to_selected.poll())
 
     def test_set_collision_layers(self):
         collider = add_component(self.obj, "COLLIDER", collider_memberships=layers(4), collider_filters=layers(2))
         add_component(self.obj, "RIGID_BODY")
-        self.assertEqual(bpy.ops.bevy_components.set_collision_layers(index=0, layers="MEMBERSHIPS", enable=True), {"FINISHED"})
-        self.assertEqual(bpy.ops.bevy_components.set_collision_layers(index=0, layers="FILTERS", enable=False), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.set_collision_layers(index=0, layers="MEMBERSHIPS", enable=True), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.set_collision_layers(index=0, layers="FILTERS", enable=False), {"FINISHED"})
         self.assertEqual(list(collider.collider_memberships), [True] * 32)
         self.assertEqual(list(collider.collider_filters), [False] * 32)
         self.assertEqual((_stored(self.obj)["components"][0]["memberships"], _stored(self.obj)["components"][0]["filters"]), (2**32 - 1, 0))
-        self.assertEqual(bpy.ops.bevy_components.set_collision_layers(index=1, layers="FILTERS", enable=True), {"CANCELLED"})
-        self.assertEqual(bpy.ops.bevy_components.set_collision_layers(index=2, layers="FILTERS", enable=True), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.set_collision_layers(index=1, layers="FILTERS", enable=True), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.set_collision_layers(index=2, layers="FILTERS", enable=True), {"CANCELLED"})
 
     def test_mass_is_stored_for_dynamic_bodies(self):
         body = add_component(self.obj, "RIGID_BODY", rigid_body_mass=40)
@@ -755,8 +755,8 @@ class TestOperators(unittest.TestCase):
     def test_reset_restores_physics_defaults(self):
         collider = add_component(self.obj, "COLLIDER", collider_friction=0.1, collider_restitution=0.9, collider_memberships=layers(5), collider_filters=layers(5), collider_offset=(1, 2, 3), collider_events=True, collider_collision_only=True, show_layers=True)
         body = add_component(self.obj, "RIGID_BODY", rigid_body_kind="DYNAMIC", rigid_body_use_mass=True, rigid_body_mass=3)
-        bpy.ops.bevy_components.reset(index=0)
-        bpy.ops.bevy_components.reset(index=1)
+        bpy.ops.egret.reset(index=0)
+        bpy.ops.egret.reset(index=1)
         self.assertEqual((collider.collider_friction, collider.collider_restitution, list(collider.collider_memberships), list(collider.collider_filters), collider.show_layers), (0.5, 0.0, layers(0), [True] * 32, True))
         self.assertEqual((tuple(collider.collider_offset), collider.collider_events, collider.collider_collision_only), ((0.0, 0.0, 0.0), False, False))
         self.assertEqual((body.rigid_body_kind, body.rigid_body_use_mass, body.rigid_body_mass), ("STATIC", False, 1.0))
@@ -777,7 +777,7 @@ class TestOperators(unittest.TestCase):
         item = add_component(solid, "COLLIDER", collider_events=True)
         self.assertEqual(_stored(solid)["components"][0]["events"], True)
         select(solid, self.obj)
-        self.assertEqual(bpy.ops.bevy_components.copy_component_to_selected(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_component_to_selected(index=0), {"FINISHED"})
         self.assertTrue(self.obj.bevy_component_data.components[0].collider_events)
         self.assertFalse(self.obj.bevy_component_data.components[0].collider_sensor)
         item.collider_events = False
@@ -787,25 +787,25 @@ class TestOperators(unittest.TestCase):
         self.obj.data.transform(Matrix.Translation((1, 0, 0.75)) @ Matrix.Diagonal((0.25, 0.15, 0.75, 1)))
         self.obj.scale = (2, 2, 2)
         collider = add_component(self.obj, "COLLIDER", collider_shape="CUBOID")
-        self.assertEqual(bpy.ops.bevy_components.fit_collider(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.fit_collider(index=0), {"FINISHED"})
         self.assertEqual(_rounded(tuple(collider.collider_size)), (0.5, 1.5, 0.3))
         self.assertEqual(_rounded(tuple(collider.collider_offset)), (1.0, 0.75, 0.0))
         self.assertEqual(_rounded(_stored(self.obj)["components"][0]["offset"]), [1.0, 0.75, 0.0])
         collider.collider_shape = "CAPSULE"
-        self.assertEqual(bpy.ops.bevy_components.fit_collider(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.fit_collider(index=0), {"FINISHED"})
         self.assertEqual(_rounded((collider.collider_radius, collider.collider_height)), _rounded((math.hypot(0.25, 0.15), 1.5 - 2 * math.hypot(0.25, 0.15))))
         collider.collider_shape = "SPHERE"
-        self.assertEqual(bpy.ops.bevy_components.fit_collider(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.fit_collider(index=0), {"FINISHED"})
         self.assertAlmostEqual(collider.collider_radius, math.sqrt(0.25 ** 2 + 0.75 ** 2 + 0.15 ** 2), places=5)
         collider.collider_shape = "CONVEX"
-        self.assertEqual(bpy.ops.bevy_components.fit_collider(index=0), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.fit_collider(index=0), {"CANCELLED"})
         self.assertEqual(_stored(self.obj)["components"][0]["offset"], None)
 
     def test_fit_to_mesh_reads_child_meshes_and_modifiers(self):
         holder = add_empty("holder", (5, 0, 0))
         add_component(holder, "COLLIDER", collider_shape="CUBOID")
         select(holder)
-        self.assertEqual(bpy.ops.bevy_components.fit_collider(index=0), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.fit_collider(index=0), {"CANCELLED"})
         self.obj.parent = holder
         self.obj.location = (0, 2, 0)
         self.obj.modifiers.new("Array", "ARRAY").count = 3
@@ -815,7 +815,7 @@ class TestOperators(unittest.TestCase):
         bystander.matrix_parent_inverse = holder.matrix_world.inverted()
         bpy.context.view_layer.update()
         select(holder)
-        self.assertEqual(bpy.ops.bevy_components.fit_collider(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.fit_collider(index=0), {"FINISHED"})
         collider = holder.bevy_component_data.components[0]
         self.assertEqual(_rounded(tuple(collider.collider_size)), (6.0, 2.0, 2.0))
         self.assertEqual(_rounded(tuple(collider.collider_offset)), (2.0, 0.0, -2.0))
@@ -830,7 +830,7 @@ class TestOperators(unittest.TestCase):
 
     def test_reset_keeps_open_sub_panels(self):
         body = add_component(self.obj, "RIGID_BODY", rigid_body_kind="DYNAMIC", rigid_body_gravity_scale=0, rigid_body_lock_translation=(True, True, True), show_velocity=True, show_dynamics=True)
-        bpy.ops.bevy_components.reset(index=0)
+        bpy.ops.egret.reset(index=0)
         self.assertEqual((body.rigid_body_kind, body.rigid_body_gravity_scale, tuple(body.rigid_body_lock_translation)), ("STATIC", 1.0, (False, False, False)))
         self.assertEqual((body.show_velocity, body.show_dynamics), (True, True))
 
@@ -852,37 +852,37 @@ class TestOperators(unittest.TestCase):
         joint.joint_body1 = frame
         other = add_mesh(bpy.ops.mesh.primitive_cube_add, "other")
         select(self.obj, other)
-        self.assertEqual(bpy.ops.bevy_components.copy_component_to_selected(index=1), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_component_to_selected(index=1), {"FINISHED"})
         copied = other.bevy_component_data.components[0]
         self.assertEqual((copied.joint_body1, copied.joint_body2), (frame, other))
         self.assertEqual((joint.joint_body1, joint.joint_body2), (frame, self.obj))
         third = add_mesh(bpy.ops.mesh.primitive_cube_add, "third")
         select(self.obj, third)
-        self.assertEqual(bpy.ops.bevy_components.copy_to_selected(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_to_selected(), {"FINISHED"})
         self.assertEqual([(item["body1"], item["body2"]) for item in _stored(third)["components"] if item["type"] == "joint"], [("frame", "third")])
 
     def test_reset_restores_defaults(self):
         item = add_component(self.obj, "COLLIDER", collider_shape="CAPSULE", collider_radius=3, collider_sensor=True)
         item.show_expanded = False
-        self.assertEqual(bpy.ops.bevy_components.reset(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.reset(index=0), {"FINISHED"})
         self.assertEqual((item.component_type, item.collider_shape, item.collider_radius, item.collider_sensor, item.show_expanded), ("COLLIDER", "TRIMESH", 0.5, False, False))
         self.assertEqual(_stored(self.obj)["components"][0]["shape"], "trimesh")
         add_component(self.obj, "CUSTOM", custom_type="game::Tag", custom_json='{"a": 1}')
-        self.assertEqual(bpy.ops.bevy_components.reset(index=1), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.reset(index=1), {"FINISHED"})
         self.assertEqual(_stored(self.obj)["components"][1], {"type": "custom", "type_path": "game::Tag", "data": {}})
 
     def test_move(self):
         for kind in ("COLLIDER", "RIGID_BODY", "VISIBILITY_RANGE"):
             add_component(self.obj, kind)
         order = lambda: [item.component_type for item in self.obj.bevy_component_data.components]
-        self.assertEqual(bpy.ops.bevy_components.move(index=0, direction="UP"), {"CANCELLED"})
-        bpy.ops.bevy_components.move(index=0, direction="DOWN")
+        self.assertEqual(bpy.ops.egret.move(index=0, direction="UP"), {"CANCELLED"})
+        bpy.ops.egret.move(index=0, direction="DOWN")
         self.assertEqual(order(), ["RIGID_BODY", "COLLIDER", "VISIBILITY_RANGE"])
-        bpy.ops.bevy_components.move(index=2, direction="FIRST")
+        bpy.ops.egret.move(index=2, direction="FIRST")
         self.assertEqual(order(), ["VISIBILITY_RANGE", "RIGID_BODY", "COLLIDER"])
-        bpy.ops.bevy_components.move(index=0, direction="LAST")
+        bpy.ops.egret.move(index=0, direction="LAST")
         self.assertEqual(order(), ["RIGID_BODY", "COLLIDER", "VISIBILITY_RANGE"])
-        bpy.ops.bevy_components.move(index=2, direction="UP")
+        bpy.ops.egret.move(index=2, direction="UP")
         self.assertEqual([item["type"] for item in _stored(self.obj)["components"]], ["rigid_body", "visibility_range", "collider"])
 
     def test_shadows_are_stored(self):
@@ -891,7 +891,7 @@ class TestOperators(unittest.TestCase):
         item.shadows_cast = True
         item.shadows_receive = False
         self.assertEqual(_stored(self.obj)["components"], [{"type": "shadows", "cast": True, "receive": False}])
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="SHADOWS"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="SHADOWS"), {"CANCELLED"})
 
     def test_navigation_is_stored(self):
         item = add_component(self.obj, "NAVIGATION")
@@ -902,7 +902,7 @@ class TestOperators(unittest.TestCase):
         self.assertEqual(_stored(self.obj)["components"], [{"type": "navigation", "kind": "obstacle", "cost": None}])
         item.navigation_kind = "IGNORED"
         self.assertEqual(_stored(self.obj)["components"], [{"type": "navigation", "kind": "ignored", "cost": None}])
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="NAVIGATION"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="NAVIGATION"), {"CANCELLED"})
 
     def test_audio_players_are_stored(self):
         item = add_component(self.obj, "AUDIO_PLAYER")
@@ -914,13 +914,13 @@ class TestOperators(unittest.TestCase):
         item.audio_spatial = False
         item.audio_distance = 12.5
         self.assertEqual(_stored(self.obj)["components"], [{"type": "audio_player", "path": "sounds/fire.ogg", "volume": 0.3, "loop": True, "autoplay": False, "spatial": False, "distance": 12.5}])
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="AUDIO_PLAYER"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="AUDIO_PLAYER"), {"CANCELLED"})
 
     def test_reset_restores_shadow_and_audio_defaults(self):
         shadows = add_component(self.obj, "SHADOWS", shadows_cast=True, shadows_receive=False)
         audio = add_component(self.obj, "AUDIO_PLAYER", audio_path="sounds/fire.ogg", audio_volume=0.2, audio_loop=True, audio_spatial=False, audio_distance=30)
-        bpy.ops.bevy_components.reset(index=0)
-        bpy.ops.bevy_components.reset(index=1)
+        bpy.ops.egret.reset(index=0)
+        bpy.ops.egret.reset(index=1)
         self.assertEqual((shadows.shadows_cast, shadows.shadows_receive), (False, True))
         self.assertEqual((audio.audio_path, audio.audio_volume, audio.audio_loop, audio.audio_autoplay, audio.audio_spatial, audio.audio_distance), ("", 1.0, False, True, True, 5.0))
         self.assertEqual(_stored(self.obj)["components"], [{"type": "shadows", "cast": False, "receive": True}, DEFAULT_AUDIO])
@@ -944,14 +944,14 @@ class TestOperators(unittest.TestCase):
                 self.assertEqual(pick_sound(self.obj, file), {"FINISHED"})
                 self.assertEqual(audio.audio_path, expected)
             self.assertEqual(_stored(self.obj)["components"][1]["path"], "loose.flac")
-            self.assertEqual(bpy.ops.bevy_components.pick_sound(index=0, filepath=str(cases[0][0])), {"CANCELLED"})
+            self.assertEqual(bpy.ops.egret.pick_sound(index=0, filepath=str(cases[0][0])), {"CANCELLED"})
             self.assertEqual(audio.audio_path, "loose.flac")
 
     def test_scene_references_are_stored_relative_to_the_blend_file(self):
         holder = add_empty("holder", (0, 0, 0))
         item = add_component(holder, "SCENE_REFERENCE")
         self.assertEqual(_stored(holder)["components"], [{"type": "scene_reference", "path": "", "scene": 0}])
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="SCENE_REFERENCE"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="SCENE_REFERENCE"), {"CANCELLED"})
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "scenes").mkdir()
@@ -971,7 +971,7 @@ class TestOperators(unittest.TestCase):
         select(self.obj)
         item = add_component(self.obj, "ANIMATION")
         self.assertEqual(_stored(self.obj)["components"], [{"type": "animation", "clip": "spin", "repeat": True, "speed": 1.0}])
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="ANIMATION"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="ANIMATION"), {"CANCELLED"})
         item.animation_loop = False
         item.animation_speed = 0.30000001192092896
         self.assertEqual(_stored(self.obj)["components"][0], {"type": "animation", "clip": "spin", "repeat": False, "speed": 0.3})
@@ -984,8 +984,8 @@ class TestOperators(unittest.TestCase):
     def test_reset_keeps_the_scene_file_and_clip(self):
         reference = add_component(self.obj, "SCENE_REFERENCE", scene_file="//props/tree.glb", scene_index=3)
         animation = add_component(self.obj, "ANIMATION", animation_clip="spin", animation_loop=False, animation_speed=2)
-        bpy.ops.bevy_components.reset(index=0)
-        bpy.ops.bevy_components.reset(index=1)
+        bpy.ops.egret.reset(index=0)
+        bpy.ops.egret.reset(index=1)
         self.assertEqual((reference.scene_file, reference.scene_index), ("//props/tree.glb", 0))
         self.assertEqual((animation.animation_clip, animation.animation_loop, animation.animation_speed), ("spin", True, 1.0))
 
@@ -997,13 +997,13 @@ class TestOperators(unittest.TestCase):
         self.assertEqual(fog, {"type": "fog_volume", "size": [4.0, 2.0, 4.0], "color": [1.0, 1.0, 1.0], "density": 0.25, "absorption": 0.3, "scattering": 0.3, "anisotropy": 0.5, "light_tint": [1.0, 1.0, 1.0], "light_intensity": 1.0})
         self.assertEqual(reflection, {"type": "reflection_probe", "size": [10.0, 5.0, 10.0], "falloff": [0.5, 0.5, 0.5], "intensity": 300.0, "parallax_correction": False, "file": str(CUBEMAP)})
         self.assertEqual(irradiance, {"type": "irradiance_volume", "size": [10.0, 5.0, 10.0], "falloff": [0.0, 0.0, 0.0], "intensity": 683.0, "file": None})
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="REFLECTION_PROBE"), {"CANCELLED"})
-        self.assertEqual(bpy.ops.bevy_components.reset(index=1), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="REFLECTION_PROBE"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.reset(index=1), {"FINISHED"})
         self.assertEqual((tuple(probe.volume_size), probe.volume_falloff, probe.probe_intensity, probe.probe_parallax, probe.probe_file), ((10.0, 5.0, 10.0), 0.0, 683.0, True, ""))
         other = add_mesh(bpy.ops.mesh.primitive_cube_add, "other")
         probe.probe_file = str(CUBEMAP)
         select(self.obj, other)
-        self.assertEqual(bpy.ops.bevy_components.copy_component_to_selected(index=1), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_component_to_selected(index=1), {"FINISHED"})
         self.assertEqual(_stored(other)["components"], [_stored(self.obj)["components"][1]])
 
     def test_lightmaps_are_stored_on_meshes(self):
@@ -1012,11 +1012,11 @@ class TestOperators(unittest.TestCase):
         item.lightmap_bicubic = True
         item.probe_file = str(LIGHTMAP)
         self.assertEqual(_stored(self.obj)["components"], [{"type": "lightmap", "bicubic": True, "file": str(LIGHTMAP)}])
-        self.assertEqual(bpy.ops.bevy_components.reset(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.reset(index=0), {"FINISHED"})
         self.assertEqual((item.lightmap_resolution, item.lightmap_bicubic, item.probe_file), ("512", False, ""))
         for obj in (add_empty("holder", (0, 0, 0)), add_light("lamp", "POINT", (0, 0, 0))):
             select(obj)
-            self.assertEqual(bpy.ops.bevy_components.add(component_type="LIGHTMAP"), {"CANCELLED"})
+            self.assertEqual(bpy.ops.egret.add(component_type="LIGHTMAP"), {"CANCELLED"})
             self.assertEqual(len(obj.bevy_component_data.components), 0)
         holder = bpy.data.objects["holder"]
         holder.bevy_component_data.components.add().component_type = "LIGHTMAP"
@@ -1032,7 +1032,7 @@ class TestOperators(unittest.TestCase):
         flags = [(polygon.hide, polygon.select) for polygon in mesh.polygons]
         add_component(self.obj, "LIGHTMAP", lightmap_resolution="128")
         select(self.obj)
-        self.assertEqual(bpy.ops.bevy_components.unwrap_lightmap(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.unwrap_lightmap(), {"FINISHED"})
         self.assertEqual(([layer.name for layer in mesh.uv_layers], mesh.uv_layers.active_index, mesh.uv_layers["UVMap"].active_render), (["UVMap", "second", "detail"], 0, True))
         self.assertTrue(numpy.array_equal(first, [tuple(loop.uv) for loop in mesh.uv_layers["UVMap"].data]))
         self.assertTrue(numpy.array_equal(detail, [tuple(loop.uv) for loop in mesh.uv_layers["detail"].data]))
@@ -1046,20 +1046,20 @@ class TestOperators(unittest.TestCase):
         bare.data.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
         bpy.context.scene.collection.objects.link(bare)
         select(bare)
-        self.assertEqual(bpy.ops.bevy_components.unwrap_lightmap(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.unwrap_lightmap(), {"FINISHED"})
         self.assertEqual([layer.name for layer in bare.data.uv_layers], ["UVMap", "lightmap"])
         self.assertEqual(addon.system.lightmap_uv_map(bare).name, "lightmap")
         select(add_empty("holder", (0, 0, 0)))
-        self.assertFalse(bpy.ops.bevy_components.unwrap_lightmap.poll())
+        self.assertFalse(bpy.ops.egret.unwrap_lightmap.poll())
         select(bare)
         bpy.ops.object.mode_set(mode="EDIT")
         try:
-            self.assertFalse(bpy.ops.bevy_components.unwrap_lightmap.poll())
+            self.assertFalse(bpy.ops.egret.unwrap_lightmap.poll())
         finally:
             bpy.ops.object.mode_set(mode="OBJECT")
 
     def test_lights_are_stored(self):
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="LIGHT"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="LIGHT"), {"CANCELLED"})
         self.assertEqual(len(self.obj.bevy_component_data.components), 0)
         lamp = add_light("lamp", "POINT", (0, 0, 0), energy=10)
         item = add_component(lamp, "LIGHT")
@@ -1070,7 +1070,7 @@ class TestOperators(unittest.TestCase):
         item.light_volumetric = True
         item.light_baked = True
         self.assertEqual(_rounded(_stored(lamp)["components"]), [{**DEFAULT_LIGHT, "kind": "point", "radius": 0.2, "shadows": False, "contact_shadows": True, "volumetric": True, "baked": True}])
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="LIGHT"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="LIGHT"), {"CANCELLED"})
 
     def test_light_overrides_start_from_blender_and_bevy_values(self):
         lamp = add_light("lamp", "SPOT", (0, 0, 0), energy=10)
@@ -1111,38 +1111,40 @@ class TestOperators(unittest.TestCase):
         add_component(lamp, "CUSTOM", custom_type="game::Flicker")
         other = add_light("other", "SPOT", (1, 0, 0))
         select(lamp, self.obj, other)
-        self.assertEqual(bpy.ops.bevy_components.copy_to_selected(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_to_selected(), {"FINISHED"})
         self.assertEqual([item.component_type for item in self.obj.bevy_component_data.components], ["CUSTOM"])
         self.assertEqual([item.component_type for item in other.bevy_component_data.components], ["LIGHT", "CUSTOM"])
         self.obj.bevy_component_data.components.clear()
         other.bevy_component_data.components.clear()
-        self.assertEqual(bpy.ops.bevy_components.copy_component_to_selected(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_component_to_selected(index=0), {"FINISHED"})
         self.assertEqual(len(self.obj.bevy_component_data.components), 0)
         self.assertEqual(_stored(other)["components"][0]["baked"], True)
 
     def test_reset_restores_light_defaults(self):
         lamp = add_light("lamp", "POINT", (0, 0, 0))
         item = add_component(lamp, "LIGHT", light_use_intensity=True, light_intensity=5, light_baked=True, light_use_bias=True, light_depth_bias=0.3, show_shadows=True)
-        bpy.ops.bevy_components.reset(index=0)
+        bpy.ops.egret.reset(index=0)
         self.assertEqual((item.light_use_intensity, item.light_baked, item.light_use_bias, item.show_shadows), (False, False, False, True))
         item.light_use_bias = True
         self.assertEqual(_rounded(item.light_depth_bias), 0.08)
 
     def test_invalid_custom_json_is_not_stored(self):
         add_component(self.obj, "CUSTOM", custom_json="{broken")
-        self.assertNotIn("bevy_components", self.obj.keys())
+        self.assertNotIn("egret", self.obj.keys())
         add_component(self.obj, "SHADOWS")
         self.assertEqual([component["type"] for component in _stored(self.obj)["components"]], ["shadows"])
 
     def test_save_and_reload(self):
         add_component(self.obj, "COLLIDER", collider_shape="SPHERE", collider_radius=2, collider_friction=0.2, collider_memberships=layers(1, 7))
         add_component(self.obj, "RIGID_BODY", rigid_body_kind="DYNAMIC", rigid_body_use_mass=True, rigid_body_mass=7.5)
+        self.obj["egret"] = "stale"
         self.obj["bevy_components"] = "stale"
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "scene.blend"
             bpy.ops.wm.save_as_mainfile(filepath=str(path))
             bpy.ops.wm.open_mainfile(filepath=str(path))
         obj = bpy.data.objects["subject"]
+        self.assertNotIn("egret", obj)
         self.assertNotIn("bevy_components", obj)
         self.assertEqual(obj.bevy_component_data.components[0].collider_radius, 2.0)
         self.assertEqual(_stored(obj)["components"][0]["radius"], 2.0)
@@ -1207,7 +1209,7 @@ class TestPanels(unittest.TestCase):
         fields = [layout for name, bound, layout in panel.layout.calls if name in {"prop", "prop_search"} and bound["property"] in {"custom_type", "custom_json"}]
         self.assertEqual(len(fields), 2)
         self.assertTrue(all(layout.parent.use_property_split is False for layout in fields))
-        self.assertIn("bevy_components.edit_as_text", panel.layout.operators())
+        self.assertIn("egret.edit_as_text", panel.layout.operators())
 
     def test_removed_component_types_are_skipped(self):
         add_component(self.obj, "COLLIDER")
@@ -1266,7 +1268,7 @@ class TestPanels(unittest.TestCase):
         menu = FakePanel(self)
         with _remembered_exports():
             addon.menu.BEVY_MT_object_context_menu.draw(menu, _menu_context(self.obj))
-        self.assertEqual(menu.layout.operators(), ["bevy_components.copy_to_selected", "bevy_components.copy_components", "bevy_components.paste_components", "bevy_components.validate", "bevy_components.bake_lighting", "export_scene.bevy_gltf"])
+        self.assertEqual(menu.layout.operators(), ["egret.copy_to_selected", "egret.copy_components", "egret.paste_components", "egret.validate", "egret.bake_lighting", "export_scene.bevy_gltf"])
         menu = FakePanel(self)
         with _remembered_exports(glb="//level.glb"):
             addon.menu.BEVY_MT_object_context_menu.draw(menu, _menu_context(self.obj))
@@ -1283,7 +1285,7 @@ class TestPanels(unittest.TestCase):
         panel = FakePanel(self)
         addon.panel.BEVY_PT_object_properties.draw(panel, bpy.context)
         self.assertEqual(panel.layout.props()[-8:], ["collider_offset"] * 3 + ["collider_sensor", "collider_events", "collider_collision_only", "collider_friction", "collider_restitution"])
-        self.assertIn("bevy_components.fit_collider", panel.layout.operators())
+        self.assertIn("egret.fit_collider", panel.layout.operators())
         self.assertIn("Collision Layers", panel.layout.texts())
         self.assertNotIn("collider_memberships", panel.layout.props())
         self.assertTrue(_prop_layout(panel.layout, "collider_friction").active)
@@ -1307,7 +1309,7 @@ class TestPanels(unittest.TestCase):
         panel = FakePanel(self)
         addon.panel.BEVY_PT_object_properties.draw(panel, bpy.context)
         self.assertNotIn("collider_offset", panel.layout.props())
-        self.assertNotIn("bevy_components.fit_collider", panel.layout.operators())
+        self.assertNotIn("egret.fit_collider", panel.layout.operators())
 
     def test_named_collision_layers_show_in_the_collider_card(self):
         names = bpy.context.scene.bevy_collision_layers
@@ -1530,12 +1532,12 @@ class TestPanels(unittest.TestCase):
         layout = self._draw_card(self.obj)
         self.assertEqual(layout.props(), ["enabled", "probe_file", "lightmap_resolution", "lightmap_bicubic"])
         self.assertEqual([bound["text"] for name, bound, child in layout.calls if name == "prop" and bound["property"] == "probe_file"], ["Lightmap"])
-        self.assertEqual(layout.operators()[-2:], ["bevy_components.unwrap_lightmap", "bevy_components.bake_lighting"])
+        self.assertEqual(layout.operators()[-2:], ["egret.unwrap_lightmap", "egret.bake_lighting"])
         self.assertEqual([(properties.object_name, properties.index) for text, properties, enabled in layout.buttons() if text == "Bake"], [("subject", 0)])
         self.assertIn("None", layout.alerts())
         self.assertIn("No second UV map, which Bevy reads lightmaps with. Click Unwrap Lightmap UVs", " ".join(layout.texts()))
         self.assertIn("No lightmap baked yet, so the mesh gets no baked light", " ".join(layout.texts()))
-        bpy.ops.bevy_components.unwrap_lightmap()
+        bpy.ops.egret.unwrap_lightmap()
         item.probe_file = str(LIGHTMAP)
         layout = self._draw_card(self.obj)
         self.assertEqual(layout.alerts(), [])
@@ -1748,7 +1750,7 @@ class TestPanels(unittest.TestCase):
         with _remembered_exports():
             addon.menu.BEVY_MT_object_context_menu.draw(menu, _menu_context(self.obj))
             addon.panel.BEVY_PT_view_export.draw(panel, bpy.context)
-        self.assertNotIn("bevy_components.export_all_scenes", menu.layout.operators() + panel.layout.operators())
+        self.assertNotIn("egret.export_all_scenes", menu.layout.operators() + panel.layout.operators())
         other = bpy.data.scenes.new("other")
         try:
             menu = FakePanel(self)
@@ -1758,7 +1760,7 @@ class TestPanels(unittest.TestCase):
                 addon.panel.BEVY_PT_view_export.draw(panel, bpy.context)
         finally:
             bpy.data.scenes.remove(other)
-        self.assertEqual(menu.layout.operators()[-1], "bevy_components.export_all_scenes")
+        self.assertEqual(menu.layout.operators()[-1], "egret.export_all_scenes")
         self.assertEqual(_again_buttons(panel.layout)[0], ("Export All Scenes (.glb)", False))
 
     def test_export_again_describes_where_it_exports(self):
@@ -1778,32 +1780,32 @@ class TestPanels(unittest.TestCase):
         addon.menu.export_status(header, bpy.context)
         self.assertEqual(header.layout.calls, [])
         self.assertTrue(bpy.ops.export_scene.bevy_gltf.poll())
-        self.assertFalse(bpy.ops.bevy_components.cancel_export.poll())
+        self.assertFalse(bpy.ops.egret.cancel_export.poll())
         task = mock.Mock(done=3, total=8)
         with mock.patch.dict(addon.export._exports, {task: None}):
             addon.menu.export_status(header, bpy.context)
             self.assertFalse(bpy.ops.export_scene.bevy_gltf.poll())
-            bpy.ops.bevy_components.cancel_export()
+            bpy.ops.egret.cancel_export()
         task.cancel.assert_called_once_with()
         self.assertEqual([bound for name, bound, layout in header.layout.calls if name == "progress"], [{"factor": 0.375, "type": "BAR", "text": "Compressing textures 3/8"}])
-        self.assertEqual(header.layout.operators(), ["bevy_components.cancel_export"])
+        self.assertEqual(header.layout.operators(), ["egret.cancel_export"])
         self.assertTrue(bpy.ops.export_scene.bevy_gltf.poll())
 
     def test_status_bar_shows_running_bakes(self):
         header = FakePanel(self)
         addon.menu.bake_status(header, bpy.context)
         self.assertEqual(header.layout.calls, [])
-        self.assertTrue(bpy.ops.bevy_components.bake_lighting.poll())
-        self.assertFalse(bpy.ops.bevy_components.cancel_bake.poll())
+        self.assertTrue(bpy.ops.egret.bake_lighting.poll())
+        self.assertFalse(bpy.ops.egret.cancel_bake.poll())
         task = mock.Mock(done=1, total=4, fraction=0.5)
         with mock.patch.dict(addon.operator._bakes, {task: None}):
             addon.menu.bake_status(header, bpy.context)
-            self.assertFalse(bpy.ops.bevy_components.bake_lighting.poll())
-            bpy.ops.bevy_components.cancel_bake()
+            self.assertFalse(bpy.ops.egret.bake_lighting.poll())
+            bpy.ops.egret.cancel_bake()
         task.cancel.assert_called_once_with()
         self.assertEqual([bound for name, bound, layout in header.layout.calls if name == "progress"], [{"factor": 0.375, "type": "BAR", "text": "Baking lighting 1/4"}])
-        self.assertEqual(header.layout.operators(), ["bevy_components.cancel_bake"])
-        self.assertTrue(bpy.ops.bevy_components.bake_lighting.poll())
+        self.assertEqual(header.layout.operators(), ["egret.cancel_bake"])
+        self.assertTrue(bpy.ops.egret.bake_lighting.poll())
 
     def test_unregister_stops_running_bakes(self):
         task = mock.Mock()
@@ -1900,20 +1902,20 @@ class TestCustomFields(unittest.TestCase):
         self.assertEqual(_stored(self.obj)["components"], [{"type": "custom", "type_path": "game::Health", "data": {"amount": 100, "regen": 0.5, "tint": {"Srgba": {"red": 1.0, "green": 0.0, "blue": 0.0, "alpha": 1.0}}}}])
         set_fields(item, amount=80)
         self.assertEqual(self._data(self.obj), [{"amount": 80, "regen": 0.5, "tint": {"Srgba": {"red": 1.0, "green": 0.0, "blue": 0.0, "alpha": 1.0}}}])
-        self.assertEqual(bpy.ops.bevy_components.add(component_type="CUSTOM", type_path="game::Health"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.add(component_type="CUSTOM", type_path="game::Health"), {"CANCELLED"})
         self.assertEqual(len(self.obj.bevy_component_data.components), 1)
 
     def test_new_definitions_and_fields_get_unique_names(self):
         add_component(self.obj, "CUSTOM")
-        bpy.ops.bevy_components.definition_add()
-        bpy.ops.bevy_components.definition_add()
+        bpy.ops.egret.definition_add()
+        bpy.ops.egret.definition_add()
         self.assertEqual([definition.name for definition in self.library.definitions], ["my_game::MyComponent2", "my_game::MyComponent3"])
         self.assertFalse(self.obj.bevy_component_data.components[0].use_fields)
         self.library.definitions[1].name = "space::Ship"
-        bpy.ops.bevy_components.definition_add()
+        bpy.ops.egret.definition_add()
         self.assertEqual(self.library.definitions[2].name, "space::MyComponent")
-        bpy.ops.bevy_components.field_add()
-        bpy.ops.bevy_components.field_add()
+        bpy.ops.egret.field_add()
+        bpy.ops.egret.field_add()
         fields = self.library.definitions[2].fields
         self.assertEqual([field.name for field in fields], ["field", "field_2"])
         self.assertEqual(len({field.identifier for field in fields}), 2)
@@ -1930,13 +1932,13 @@ class TestCustomFields(unittest.TestCase):
         definition.fields[0].field_type = "STRING"
         self.assertEqual(self._data(self.obj), [{"velocity": "", "axis": [0.0, 1.0, 0.0]}])
         definition.active_field = 1
-        self.assertEqual(bpy.ops.bevy_components.field_move(direction="UP"), {"FINISHED"})
-        self.assertEqual(bpy.ops.bevy_components.field_move(direction="UP"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.field_move(direction="UP"), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.field_move(direction="UP"), {"CANCELLED"})
         self.assertEqual(list(self._data(self.obj)[0]), ["axis", "velocity"])
-        bpy.ops.bevy_components.field_add()
+        bpy.ops.egret.field_add()
         self.assertEqual(self._data(self.other), [{"axis": [0.0, 1.0, 0.0], "velocity": "", "field": 0.0}])
         definition.active_field = 1
-        bpy.ops.bevy_components.field_remove()
+        bpy.ops.egret.field_remove()
         self.assertEqual(list(self._data(self.obj)[0]), ["axis", "field"])
         self.assertEqual([field.name for field in first.fields], ["axis", "field"])
 
@@ -1958,11 +1960,11 @@ class TestCustomFields(unittest.TestCase):
     def test_removing_a_definition_keeps_values_as_json(self):
         define_component("game::Door", ("locked", "BOOL", False), ("key", "STRING", ""))
         item = set_fields(add_component(self.obj, "CUSTOM", type_path="game::Door"), locked=True, key="red")
-        self.assertEqual(bpy.ops.bevy_components.definition_remove(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.definition_remove(), {"FINISHED"})
         self.assertEqual((item.use_fields, len(item.fields), item.custom_type), (False, 0, "game::Door"))
         self.assertEqual(json.loads(item.custom_json), {"locked": True, "key": "red"})
         self.assertEqual(self._data(self.obj), [{"locked": True, "key": "red"}])
-        self.assertFalse(bpy.ops.bevy_components.definition_remove.poll())
+        self.assertFalse(bpy.ops.egret.definition_remove.poll())
 
     def test_json_components_switch_to_fields_without_losing_data(self):
         item = add_component(self.obj, "CUSTOM", custom_type="game::Door", custom_json='{"locked": true, "key": "red", "note": "back door"}')
@@ -1971,7 +1973,7 @@ class TestCustomFields(unittest.TestCase):
         self.assertEqual(self._data(self.obj), [{"key": "red", "health": 0, "locked": 0}])
         self._definition("game::Door").fields[2].field_type = "BOOL"
         self.assertEqual(self._data(self.obj), [{"key": "red", "health": 0, "locked": True}])
-        bpy.ops.bevy_components.definition_remove()
+        bpy.ops.egret.definition_remove()
         self.assertEqual(json.loads(item.custom_json), {"key": "red", "health": 0, "locked": True, "note": "back door"})
         mover = add_component(self.other, "CUSTOM", custom_json='{"speed": 3}')
         define_component("game::Mover", ("speed", "FLOAT", 1.0))
@@ -1985,7 +1987,7 @@ class TestCustomFields(unittest.TestCase):
         other = add_component(self.other, "CUSTOM", custom_type="game::Wave", custom_json='{"count": 7}')
         add_component(self.other, "CUSTOM", custom_type="game::Flicker", custom_json="0.25")
         select(self.obj)
-        self.assertEqual(bpy.ops.bevy_components.define_fields(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.define_fields(index=0), {"FINISHED"})
         definition = self._definition("game::Wave")
         self.assertEqual(self.library.active_index, 0)
         self.assertEqual([(field.name, field.field_type) for field in definition.fields], [("count", "INT"), ("delay", "FLOAT"), ("boss", "STRING"), ("spawn", "VECTOR")])
@@ -1995,7 +1997,7 @@ class TestCustomFields(unittest.TestCase):
         self.assertEqual(self._data(self.other)[0], {"count": 7, "delay": 1.5, "boss": "ogre", "spawn": [1.0, 0.0, 2.0]})
         select(self.other)
         with self.assertRaises(RuntimeError):
-            bpy.ops.bevy_components.define_fields(index=1)
+            bpy.ops.egret.define_fields(index=1)
         self.assertFalse(self.other.bevy_component_data.components[1].use_fields)
         self.assertEqual(len(self.library.definitions), 1)
 
@@ -2004,7 +2006,7 @@ class TestCustomFields(unittest.TestCase):
         define_component("game::Mover", ("speed", "FLOAT", 1.0))
         add_component(self.obj, "CUSTOM", type_path="game::Tag")
         self.assertEqual(self.library.active_index, 1)
-        self.assertEqual(bpy.ops.bevy_components.define_fields(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.define_fields(index=0), {"FINISHED"})
         self.assertEqual((self.library.active_index, len(self.library.definitions)), (0, 2))
 
     def test_define_fields_keeps_enum_variants_and_rust_types(self):
@@ -2015,7 +2017,7 @@ class TestCustomFields(unittest.TestCase):
         item = add_component(self.obj, "CUSTOM", type_path="game::Team")
         item.fields[0].enum_value = "Blue"
         self.library.definitions.clear()
-        self.assertEqual(bpy.ops.bevy_components.define_fields(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.define_fields(index=0), {"FINISHED"})
         field = self._definition("game::Team").fields[0]
         self.assertEqual((field.field_type, field.variants, field.rust_type, field.string_value), ("ENUM", "Red, Blue", "game::Side", "Blue"))
         self.assertEqual(addon.validation.check_object(self.obj, bpy.data.objects), [])
@@ -2026,21 +2028,21 @@ class TestCustomFields(unittest.TestCase):
         self.library.definitions.clear()
         self.assertTrue(item.use_fields)
         self.assertEqual(self._data(self.obj), [{"label": "b"}])
-        self.assertEqual(bpy.ops.bevy_components.define_fields(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.define_fields(index=0), {"FINISHED"})
         field = self._definition("game::Tag").fields[0]
         self.assertEqual((field.name, field.string_value, field.identifier), ("label", "b", item.fields[0].identifier))
 
     def test_copy_duplicate_and_reset_keep_fields(self):
         define_component("game::Health", ("amount", "INT", 100))
         set_fields(add_component(self.obj, "CUSTOM", type_path="game::Health"), amount=5)
-        self.assertEqual(bpy.ops.bevy_components.duplicate(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.duplicate(index=0), {"FINISHED"})
         self.assertEqual(self._data(self.obj), [{"amount": 5}, {"amount": 5}])
         select(self.obj, self.other)
-        self.assertEqual(bpy.ops.bevy_components.copy_to_selected(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.copy_to_selected(), {"FINISHED"})
         self.assertEqual(self._data(self.other), [{"amount": 5}, {"amount": 5}])
         self.assertTrue(all(component.use_fields for component in self.other.bevy_component_data.components))
         select(self.obj)
-        self.assertEqual(bpy.ops.bevy_components.reset(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.reset(index=0), {"FINISHED"})
         item = self.obj.bevy_component_data.components[0]
         self.assertEqual((item.custom_type, item.use_fields), ("game::Health", True))
         self.assertEqual(self._data(self.obj), [{"amount": 100}, {"amount": 5}])
@@ -2048,10 +2050,10 @@ class TestCustomFields(unittest.TestCase):
     def test_duplicate_field_names_block_export(self):
         define_component("game::Pair", ("value", "INT", 0), ("other", "INT", 0))
         add_component(self.obj, "CUSTOM", type_path="game::Pair")
-        self.assertEqual(bpy.ops.bevy_components.validate(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.validate(), {"FINISHED"})
         self._definition("game::Pair").fields[1].name = "value"
         with self.assertRaises(RuntimeError):
-            bpy.ops.bevy_components.validate()
+            bpy.ops.egret.validate()
 
     def test_save_and_reload_keeps_definitions_and_fields(self):
         define_component("game::Glow", ("tint", "COLOR", (1.0, 0.5, 0.0, 1.0)))
@@ -2088,7 +2090,7 @@ class TestCustomFields(unittest.TestCase):
         panel = FakePanel(self)
         addon.panel.BEVY_PT_scene_definitions.draw(panel, bpy.context)
         self.assertEqual(lists(), ["BEVY_UL_definitions", "BEVY_UL_fields"])
-        self.assertEqual(panel.layout.operators(), ["bevy_components.reload_schema", "bevy_components.definition_add", "bevy_components.definition_remove", "bevy_components.field_add", "bevy_components.field_remove", "bevy_components.field_move", "bevy_components.field_move"])
+        self.assertEqual(panel.layout.operators(), ["egret.reload_schema", "egret.definition_add", "egret.definition_remove", "egret.field_add", "egret.field_remove", "egret.field_move", "egret.field_move"])
         self.assertEqual(panel.layout.props(), ["field_type", "vector_value"])
         self.assertIn("No game components found", panel.layout.texts())
 
@@ -2125,7 +2127,7 @@ class TestCustomFields(unittest.TestCase):
         collider = add_component(self.obj, "COLLIDER")
         menu = FakePanel(self)
         addon.menu.BEVY_MT_component_context_menu.draw(menu, _menu_context(self.obj, collider))
-        self.assertNotIn("bevy_components.define_fields", menu.layout.operators())
+        self.assertNotIn("egret.define_fields", menu.layout.operators())
 
 
 class TestGameComponents(unittest.TestCase):
@@ -2138,7 +2140,7 @@ class TestGameComponents(unittest.TestCase):
         self.other = add_empty("other", (0, 0, 0))
 
     def _schema(self, *components):
-        path = Path(self.directory.name) / "bevy_components_schema.json"
+        path = Path(self.directory.name) / "egret_schema.json"
         path.write_text(json.dumps({"version": 1, "components": list(components)}), encoding="utf-8")
         use_game_schema(path)
         return path
@@ -2174,7 +2176,7 @@ class TestGameComponents(unittest.TestCase):
 
     def test_tuple_structs_need_every_field(self):
         with tempfile.TemporaryDirectory() as folder:
-            schema = Path(folder) / "bevy_components_schema.json"
+            schema = Path(folder) / "egret_schema.json"
             fields = [{"name": "0", "type": "float", "rust_type": "f32", "default": 1.0}, {"name": "1", "type": "other", "rust_type": "bevy_asset::handle::Handle<bevy_image::image::Image>"}]
             schema.write_text(json.dumps({"version": 1, "components": [{"type_path": "my_game::Spawn", "kind": "tuple_struct", "has_default": True, "fields": fields}]}), encoding="utf-8")
             use_game_schema(schema)
@@ -2223,15 +2225,15 @@ class TestGameComponents(unittest.TestCase):
         addon.menu.BEVY_MT_component_add.draw(menu, _menu_context(self.obj))
         self.assertNotIn("my_game::Patrol", [getattr(properties, "type_path", "") for text, properties, enabled in menu.layout.buttons()])
         select(self.obj)
-        self.assertEqual(bpy.ops.bevy_components.define_fields(index=0), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.define_fields(index=0), {"CANCELLED"})
         menu = FakePanel(self)
         addon.menu.BEVY_MT_component_context_menu.draw(menu, _menu_context(self.obj, item))
-        self.assertNotIn("bevy_components.define_fields", menu.layout.operators())
+        self.assertNotIn("egret.define_fields", menu.layout.operators())
         library = bpy.context.scene.bevy_component_definitions
         library.definitions[0].name = "my_game::Other"
         self.assertEqual(item.custom_type, "my_game::Patrol")
         library.definitions[0].name = "my_game::Patrol"
-        self.assertEqual(bpy.ops.bevy_components.definition_remove(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.definition_remove(), {"FINISHED"})
         self.assertEqual((item.use_fields, len(item.fields)), (True, 4))
 
     def test_checks_follow_the_rust_types(self):
@@ -2259,26 +2261,34 @@ class TestGameComponents(unittest.TestCase):
         add_component(self.obj, "CUSTOM", custom_type="my_game::Reward", custom_json="[3, 2.5]")
         blend = root / "assets" / "level.blend"
         bpy.ops.wm.save_as_mainfile(filepath=str(blend))
-        (root / "bevy_components_schema.json").write_bytes(SCHEMA.read_bytes())
+        (root / "egret_schema.json").write_bytes(SCHEMA.read_bytes())
         bpy.ops.wm.open_mainfile(filepath=str(blend))
         item = bpy.data.objects["subject"].bevy_component_data.components[0]
         self.assertTrue(item.use_fields)
         self.assertEqual(_stored(bpy.data.objects["subject"])["components"][0]["data"], [3, 2.5])
-        self.assertEqual(addon.system.game_schema()["path"], root / "bevy_components_schema.json")
+        self.assertEqual(addon.system.game_schema()["path"], root / "egret_schema.json")
+
+    def test_schema_from_bevy_components_is_still_found(self):
+        root = Path(self.directory.name)
+        (root / "assets").mkdir()
+        (root / "bevy_components_schema.json").write_bytes(SCHEMA.read_bytes())
+        self.assertEqual(addon.schema.find_schema(root / "assets"), root / "bevy_components_schema.json")
+        (root / "egret_schema.json").write_bytes(SCHEMA.read_bytes())
+        self.assertEqual(addon.schema.find_schema(root / "assets"), root / "egret_schema.json")
 
     def test_broken_schemas_show_an_error(self):
-        path = Path(self.directory.name) / "bevy_components_schema.json"
+        path = Path(self.directory.name) / "egret_schema.json"
         path.write_text("{", encoding="utf-8")
         use_game_schema(path)
-        self.assertTrue(addon.system.game_schema()["error"].startswith("bevy_components_schema.json cannot be read. It is not valid JSON"))
+        self.assertTrue(addon.system.game_schema()["error"].startswith("egret_schema.json cannot be read. It is not valid JSON"))
         self.assertEqual(addon.system.game_types(), {})
         panel = FakePanel(self)
         addon.panel.BEVY_PT_scene_definitions.draw(panel, bpy.context)
-        self.assertTrue(" ".join(panel.layout.alerts()).startswith("bevy_components_schema.json cannot be read. It is not valid JSON"))
+        self.assertTrue(" ".join(panel.layout.alerts()).startswith("egret_schema.json cannot be read. It is not valid JSON"))
         preferences = bpy.context.preferences.addons[addon.__name__].preferences
         panel = SimpleNamespace(layout=FakeLayout(self), bl_rna=preferences.bl_rna, ktx_path="", schema_path=str(path), game_folder="", run_command="cargo run", viewer_folder="")
         addon.preferences.BEVY_AP_preferences.draw(panel, bpy.context)
-        self.assertIn("bevy_components_schema.json cannot be read. It is not valid JSON", " ".join(panel.layout.alerts()))
+        self.assertIn("egret_schema.json cannot be read. It is not valid JSON", " ".join(panel.layout.alerts()))
         use_game_schema(path.with_name("missing.json"))
         self.assertEqual(addon.system.game_schema()["error"], "missing.json was not found")
 
@@ -2735,7 +2745,7 @@ class TestViewport(unittest.TestCase):
             batches = addon.overlay.joint_batches(self.obj, joint)
             self.assertEqual(batches[1][1], [((0.0, 0.0, 0.0), (-2.0, 0.0, 0.0))], kind)
             self.assertTrue(batches[0][1], kind)
-            bpy.ops.bevy_components.remove(index=2)
+            bpy.ops.egret.remove(index=2)
         joint = add_component(self.obj, "JOINT", joint_kind="PRISMATIC", joint_axis="X", joint_use_limits=True, joint_distance_min=0, joint_distance_max=1)
         joint.joint_body1 = cabinet
         self.assertEqual(addon.overlay.joint_batches(self.obj, joint)[0][1][0], ((-1.0, 0.0, 0.0), (0.0, 0.0, 0.0)))
@@ -3200,7 +3210,8 @@ class TestWorkflow(unittest.TestCase):
         add_component(self.obj, "RIGID_BODY", rigid_body_kind="DYNAMIC", rigid_body_lock_rotation=(True, False, False))
         clipboard = SimpleNamespace(clipboard="")
         self.assertEqual(_execute(addon.operator.BEVY_OT_copy_components, _clipboard_context(self.obj, self.obj, clipboard=clipboard)), ({"FINISHED"}, [({"INFO"}, "Copied 3 components")]))
-        self.assertEqual(json.loads(clipboard.clipboard)["type"], "bevy_components")
+        self.assertEqual(json.loads(clipboard.clipboard)["type"], "egret")
+        self.assertEqual(addon.system.read_components(clipboard.clipboard.replace('"type": "egret"', '"type": "bevy_components"')), json.loads(clipboard.clipboard)["components"])
         expected = _stored(self.obj)["components"]
         clear_scene()
         target = add_mesh(bpy.ops.mesh.primitive_cube_add, "target")
@@ -3267,7 +3278,7 @@ class TestWorkflow(unittest.TestCase):
             add_component(self.obj, "COLLIDER", collider_shape="CAPSULE", collider_radius=0.25)
             add_component(self.obj, "JOINT").joint_body1 = frame
             select(self.obj)
-            self.assertEqual(bpy.ops.bevy_components.save_preset(name="Crate Kit"), {"FINISHED"})
+            self.assertEqual(bpy.ops.egret.save_preset(name="Crate Kit"), {"FINISHED"})
             path = Path(folder) / "crate_kit.json"
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual((data["name"], [component["component_type"] for component in data["components"]]), ("Crate Kit", ["COLLIDER", "JOINT"]))
@@ -3281,18 +3292,29 @@ class TestWorkflow(unittest.TestCase):
             self.assertEqual(menu.layout.menus(), ["BEVY_MT_component_remove_presets"])
             crate = add_mesh(bpy.ops.mesh.primitive_cube_add, "crate")
             add_component(crate, "COLLIDER")
-            self.assertEqual(bpy.ops.bevy_components.apply_preset(filepath=str(path)), {"FINISHED"})
+            self.assertEqual(bpy.ops.egret.apply_preset(filepath=str(path)), {"FINISHED"})
             self.assertEqual([item.component_type for item in crate.bevy_component_data.components], ["COLLIDER", "JOINT"])
             self.assertEqual((crate.bevy_component_data.components[0].collider_shape, crate.bevy_component_data.components[0].collider_radius), ("CAPSULE", 0.25))
             self.assertIsNone(crate.bevy_component_data.components[1].joint_body1)
             stray = Path(folder) / "notes.json"
             stray.write_text("{}", encoding="utf-8")
             self.assertEqual(addon.system.presets(), [("Crate Kit", path)])
-            with self.assertRaisesRegex(RuntimeError, "notes.json is not a Bevy Components preset"):
-                bpy.ops.bevy_components.apply_preset(filepath=str(stray))
-            self.assertEqual(bpy.ops.bevy_components.remove_preset(filepath=str(path)), {"FINISHED"})
+            with self.assertRaisesRegex(RuntimeError, "notes.json is not an Egret preset"):
+                bpy.ops.egret.apply_preset(filepath=str(stray))
+            self.assertEqual(bpy.ops.egret.remove_preset(filepath=str(path)), {"FINISHED"})
             self.assertFalse(path.exists())
             self.assertEqual(addon.system.presets(), [])
+
+    def test_presets_from_bevy_components_still_show(self):
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as older, mock.patch.object(addon.system, "preset_folder", lambda create=False: Path(folder)), mock.patch.object(addon.system, "older_preset_folder", lambda: Path(older)):
+            preset = lambda kind, name: json.dumps({"type": kind, "version": 1, "name": name, "components": [{"component_type": "SHADOWS"}]})
+            (Path(older) / "shadow_kit.json").write_text(preset("bevy_components", "Shadow Kit"), encoding="utf-8")
+            (Path(older) / "crate_kit.json").write_text(preset("bevy_components", "Old Crate Kit"), encoding="utf-8")
+            (Path(folder) / "crate_kit.json").write_text(preset("egret", "Crate Kit"), encoding="utf-8")
+            self.assertEqual(addon.system.presets(), [("Crate Kit", Path(folder) / "crate_kit.json"), ("Shadow Kit", Path(older) / "shadow_kit.json")])
+            select(self.obj)
+            self.assertEqual(bpy.ops.egret.apply_preset(filepath=str(Path(older) / "shadow_kit.json")), {"FINISHED"})
+            self.assertEqual([item.component_type for item in self.obj.bevy_component_data.components], ["SHADOWS"])
 
     def test_preset_names_become_snake_case_files(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(addon.system, "preset_folder", lambda create=False: Path(folder)):
@@ -3301,7 +3323,7 @@ class TestWorkflow(unittest.TestCase):
 
     def test_edit_custom_component_as_text(self):
         custom = add_component(self.obj, "CUSTOM", type_path="my_game::Tag", custom_json='{"speed": 2}')
-        self.assertEqual(bpy.ops.bevy_components.edit_as_text(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.edit_as_text(index=0), {"FINISHED"})
         text = bpy.data.texts["subject Tag.json"]
         self.assertEqual(text.as_string(), '{\n  "speed": 2\n}\n')
         self.assertEqual(text["bevy_object"], self.obj)
@@ -3314,12 +3336,12 @@ class TestWorkflow(unittest.TestCase):
         self.assertEqual(_stored(self.obj)["components"][0]["data"], {"speed": 5, "name": "fast"})
         text.from_string('{"speed": }')
         self.assertEqual(_execute(addon.operator.BEVY_OT_apply_text, context), ({"CANCELLED"}, [({"ERROR"}, "Cannot apply subject Tag.json: Line 1, column 11: Expecting value")]))
-        self.assertEqual(bpy.ops.bevy_components.edit_as_text(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.edit_as_text(index=0), {"FINISHED"})
         self.assertEqual(len(bpy.data.texts), 1)
         self.assertEqual(json.loads(text.as_string()), {"speed": 5, "name": "fast"})
-        self.assertEqual(bpy.ops.bevy_components.duplicate(index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.duplicate(index=0), {"FINISHED"})
         self.assertEqual(self.obj.bevy_component_data.components[1].text_link, "")
-        bpy.ops.bevy_components.remove(index=0)
+        bpy.ops.egret.remove(index=0)
         self.assertEqual(_execute(addon.operator.BEVY_OT_apply_text, context), ({"CANCELLED"}, [({"ERROR"}, "The component subject Tag.json was opened from is gone")]))
         self.assertFalse(addon.operator.BEVY_OT_apply_text.poll(SimpleNamespace(space_data=SimpleNamespace(text=bpy.data.texts.new("notes")))))
         self.assertFalse(addon.operator.BEVY_OT_apply_text.poll(SimpleNamespace(space_data=None)))
@@ -3327,7 +3349,7 @@ class TestWorkflow(unittest.TestCase):
     def test_edit_typed_component_as_text(self):
         define_component("my_game::Health", ("amount", "INT", 3), ("label", "STRING", "hp"))
         health = add_component(self.obj, "CUSTOM", type_path="my_game::Health")
-        bpy.ops.bevy_components.edit_as_text(index=0)
+        bpy.ops.egret.edit_as_text(index=0)
         text = bpy.data.texts["subject Health.json"]
         self.assertEqual(json.loads(text.as_string()), {"amount": 3, "label": "hp"})
         context = SimpleNamespace(space_data=SimpleNamespace(text=text))
@@ -3348,8 +3370,8 @@ class TestWorkflow(unittest.TestCase):
         self.addCleanup(use_game_schema, None)
         patrol = add_component(self.obj, "CUSTOM", type_path="my_game::Patrol")
         add_component(self.obj, "CUSTOM", type_path="my_game::Reward")
-        bpy.ops.bevy_components.edit_as_text(index=0)
-        bpy.ops.bevy_components.edit_as_text(index=1)
+        bpy.ops.egret.edit_as_text(index=0)
+        bpy.ops.egret.edit_as_text(index=1)
         text = bpy.data.texts["subject Patrol.json"]
         self.assertEqual(json.loads(text.as_string()), {"speed": 2.0, "mode": "Loop", "offset": [0.0, 0.0], "stops": 1})
         context = SimpleNamespace(space_data=SimpleNamespace(text=text))
@@ -3373,10 +3395,10 @@ class TestWorkflow(unittest.TestCase):
 
     def test_text_editor_header_applies_linked_texts(self):
         add_component(self.obj, "CUSTOM", type_path="my_game::Tag")
-        bpy.ops.bevy_components.edit_as_text(index=0)
+        bpy.ops.egret.edit_as_text(index=0)
         header = FakePanel(self)
         addon.menu.text_header(header, SimpleNamespace(space_data=SimpleNamespace(text=bpy.data.texts["subject Tag.json"])))
-        self.assertEqual(header.layout.operators(), ["bevy_components.apply_text"])
+        self.assertEqual(header.layout.operators(), ["egret.apply_text"])
         header = FakePanel(self)
         addon.menu.text_header(header, SimpleNamespace(space_data=SimpleNamespace(text=bpy.data.texts.new("notes"))))
         self.assertEqual(header.layout.operators(), [])
@@ -3390,13 +3412,13 @@ class TestWorkflow(unittest.TestCase):
         hidden.hide_set(True)
         plain = add_mesh(bpy.ops.mesh.primitive_cube_add, "plain")
         select(plain)
-        self.assertEqual(bpy.ops.bevy_components.select_by_component(component_type="COLLIDER"), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.select_by_component(component_type="COLLIDER"), {"FINISHED"})
         self.assertEqual((bpy.context.selected_objects, bpy.context.object), ([self.obj], self.obj))
-        self.assertEqual(bpy.ops.bevy_components.select_by_component(component_type="CUSTOM", type_path="my_game::Enemy", extend=True), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.select_by_component(component_type="CUSTOM", type_path="my_game::Enemy", extend=True), {"FINISHED"})
         self.assertEqual({obj.name for obj in bpy.context.selected_objects}, {"subject", "enemy"})
-        self.assertEqual(bpy.ops.bevy_components.select_by_component(component_type="CUSTOM", type_path="my_game::Boss"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.select_by_component(component_type="CUSTOM", type_path="my_game::Boss"), {"CANCELLED"})
         select(plain)
-        self.assertEqual(bpy.ops.bevy_components.select_by_component(component_type="ALL"), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.select_by_component(component_type="ALL"), {"FINISHED"})
         self.assertEqual({obj.name for obj in bpy.context.selected_objects}, {"subject", "enemy"})
         menu = FakePanel(self)
         addon.menu.BEVY_MT_select_by_component.draw(menu, bpy.context)
@@ -3502,7 +3524,7 @@ class TestWorkflow(unittest.TestCase):
         bpy.context.view_layer.update()
         self.assertGreater(addon.system.problem_changes()[0], before)
         before = addon.system.problem_changes()[0]
-        bpy.ops.bevy_components.remove(index=0)
+        bpy.ops.egret.remove(index=0)
         self.assertGreater(addon.system.problem_changes()[0], before)
 
     def test_headers_show_the_problem_count(self):
@@ -3512,7 +3534,7 @@ class TestWorkflow(unittest.TestCase):
                 with mock.patch.object(addon.validation, "problem_count", return_value=counted):
                     panel_type.draw_header_preset(panel, bpy.context)
                 self.assertEqual(_operator_calls(panel.layout), expected, (panel_type.__name__, counted))
-                self.assertEqual(set(panel.layout.operators()), {"bevy_components.validate"} if counted else set())
+                self.assertEqual(set(panel.layout.operators()), {"egret.validate"} if counted else set())
 
 
 class TestValidation(unittest.TestCase):
@@ -3849,7 +3871,7 @@ class TestValidation(unittest.TestCase):
         floor = add_mesh(bpy.ops.mesh.primitive_plane_add, "floor")
         item = add_component(floor, "LIGHTMAP")
         self.assertEqual(self._messages(), ["floor: No second UV map, which Bevy reads lightmaps with. Click Unwrap Lightmap UVs", "floor: No lightmap baked yet, so the mesh gets no baked light"])
-        bpy.ops.bevy_components.unwrap_lightmap()
+        bpy.ops.egret.unwrap_lightmap()
         item.probe_file = str(LIGHTMAP)
         self.assertEqual(self._messages(), [])
         item.probe_file = str(CUBEMAP)
@@ -3946,9 +3968,9 @@ class TestValidation(unittest.TestCase):
             irradiance.probe_file = str(Path(directory) / "plain.ktx2")
             (Path(directory) / "plain.ktx2").write_bytes(b"not a texture")
             self.assertEqual(self._messages(), ["probe: Cubemap file missing.ktx2 was not found", "volume: plain.ktx2 is not a KTX2 file"])
-            self.assertEqual(bpy.ops.bevy_components.validate.poll(), True)
+            self.assertEqual(bpy.ops.egret.validate.poll(), True)
             with self.assertRaises(RuntimeError):
-                bpy.ops.bevy_components.validate()
+                bpy.ops.egret.validate()
 
     def test_world_sky_checks(self):
         world = bpy.context.scene.world
@@ -3971,7 +3993,7 @@ class TestValidation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "scene.glb"
             with self.assertRaisesRegex(RuntimeError, "1 problem blocks export: Bevy Sky: ground_lightmap.ktx2 is not a cubemap"):
-                bpy.ops.bevy_components.validate()
+                bpy.ops.egret.validate()
             with self.assertRaisesRegex(RuntimeError, "Cannot export: Bevy Sky: ground_lightmap.ktx2 is not a cubemap"):
                 bpy.ops.export_scene.bevy_gltf(filepath=str(path))
             self.assertFalse(path.exists())
@@ -4019,7 +4041,7 @@ class TestValidation(unittest.TestCase):
         item.light_cascade_near = 150
         self.assertEqual(self._messages(), [message])
         with self.assertRaisesRegex(RuntimeError, "1 problem blocks export"):
-            bpy.ops.bevy_components.validate()
+            bpy.ops.egret.validate()
         item.light_use_cascades = False
         self.assertEqual(self._messages(), [])
 
@@ -4033,14 +4055,14 @@ class TestValidation(unittest.TestCase):
     def test_errors_and_warnings_from_operators(self):
         holder = add_empty("holder", (0, 0, 0))
         add_component(holder, "COLLIDER", collider_shape="CONVEX")
-        self.assertEqual(bpy.ops.bevy_components.validate(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.validate(), {"FINISHED"})
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "scene.glb"
             self.assertEqual(bpy.ops.export_scene.bevy_gltf(filepath=str(path)), {"FINISHED"})
-            self.assertEqual(json.loads(read_gltf(path)["nodes"][0]["extras"]["bevy_components"])["components"][0]["shape"], "convex")
+            self.assertEqual(json.loads(read_gltf(path)["nodes"][0]["extras"]["egret"])["components"][0]["shape"], "convex")
             item = add_component(holder, "CUSTOM", custom_json="{broken")
             with self.assertRaisesRegex(RuntimeError, "1 problem blocks export: holder: invalid JSON in Custom Component"):
-                bpy.ops.bevy_components.validate()
+                bpy.ops.egret.validate()
             path.unlink()
             with self.assertRaisesRegex(RuntimeError, "Cannot export: holder: invalid JSON in Custom Component"):
                 bpy.ops.export_scene.bevy_gltf(filepath=str(path))
@@ -4051,9 +4073,9 @@ class TestValidation(unittest.TestCase):
         first = add_mesh(bpy.ops.mesh.primitive_cube_add, "first")
         second = add_mesh(bpy.ops.mesh.primitive_cube_add, "second")
         select(first)
-        self.assertEqual(bpy.ops.bevy_components.select_object(name="second"), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.select_object(name="second"), {"FINISHED"})
         self.assertEqual((bpy.context.view_layer.objects.active, first.select_get(), second.select_get()), (second, False, True))
-        self.assertEqual(bpy.ops.bevy_components.select_object(name="missing"), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.select_object(name="missing"), {"CANCELLED"})
 
     def test_panel_shows_warnings_on_their_component(self):
         holder = add_empty("holder", (0, 0, 0))
@@ -4104,8 +4126,8 @@ class TestExport(unittest.TestCase):
     def test_component_extras(self):
         for name, expected in EXPECTED_COMPONENTS.items():
             extras = self.nodes[name]["extras"]
-            self.assertEqual(list(extras), ["bevy_components"], name)
-            exported = json.loads(extras["bevy_components"])
+            self.assertEqual(list(extras), ["egret"], name)
+            exported = json.loads(extras["egret"])
             self.assertEqual(exported["version"], 1)
             self.assertEqual(_rounded(_named_textures(self.gltf, exported["components"])), expected, name)
 
@@ -4113,23 +4135,23 @@ class TestExport(unittest.TestCase):
         self.assertNotIn("extras", self.nodes["chimney"])
         self.assertNotIn("extras", self.nodes["cart_body"])
         self.assertNotIn("extras", self.nodes["bush_a"])
-        self.assertEqual([list(scene.get("extras", {})) for scene in self.gltf["scenes"]], [["bevy_components"]])
+        self.assertEqual([list(scene.get("extras", {})) for scene in self.gltf["scenes"]], [["egret"]])
 
     def test_ambient_light_and_sky_are_exported_on_the_scene(self):
-        exported = json.loads(self.gltf["scenes"][0]["extras"]["bevy_components"])
+        exported = json.loads(self.gltf["scenes"][0]["extras"]["egret"])
         self.assertEqual((exported["version"], exported["addon"]), (1, addon.metadata.addon_version()))
         self.assertEqual(_named_textures(self.gltf, exported["components"]), [{"type": "ambient_light", "color": [0.9, 0.95, 1.0], "brightness": 120.0, "baked": False}, {"type": "sky", "brightness": 1000.0, "environment_light": 300.0, "texture": "probe_cubemap"}])
-        self.assertEqual(self.gltf["textures"][exported["components"][1]["texture"]], self.gltf["textures"][json.loads(self.nodes["room_probe"]["extras"]["bevy_components"])["components"][0]["texture"]])
+        self.assertEqual(self.gltf["textures"][exported["components"][1]["texture"]], self.gltf["textures"][json.loads(self.nodes["room_probe"]["extras"]["egret"])["components"][0]["texture"]])
         world = bpy.context.scene.world
         path = Path(self.directory.name) / "scene_lighting.glb"
-        scene_components = lambda: [component for scene in export_sample_scene(path)["scenes"] for component in json.loads(scene["extras"]["bevy_components"])["components"]]
+        scene_components = lambda: [component for scene in export_sample_scene(path)["scenes"] for component in json.loads(scene["extras"]["egret"])["components"]]
         world.bevy_ambient_light.enabled = False
         try:
             self.assertEqual([(component["type"], component.get("brightness")) for component in scene_components()], [("ambient_light", 0.0), ("sky", 1000.0)])
             world.bevy_sky.environment_light = False
             self.assertEqual([component["type"] for component in scene_components()], ["sky"])
             world.bevy_sky.enabled = False
-            self.assertEqual([json.loads(scene["extras"]["bevy_components"]) for scene in export_sample_scene(path)["scenes"]], [{"version": 1, "addon": addon.metadata.addon_version(), "components": []}])
+            self.assertEqual([json.loads(scene["extras"]["egret"]) for scene in export_sample_scene(path)["scenes"]], [{"version": 1, "addon": addon.metadata.addon_version(), "components": []}])
         finally:
             world.bevy_ambient_light.enabled = True
             world.bevy_sky.enabled = True
@@ -4215,8 +4237,8 @@ class TestExport(unittest.TestCase):
         finally:
             window.data.energy = 50
             window.data.size = 2
-        self.assertEqual(json.loads(node["extras"]["bevy_components"])["components"][0]["intensity"], 6830.0)
-        self.assertEqual(json.loads(node["extras"]["bevy_components"])["components"][0]["size"], [3.0, 1.0])
+        self.assertEqual(json.loads(node["extras"]["egret"])["components"][0]["intensity"], 6830.0)
+        self.assertEqual(json.loads(node["extras"]["egret"])["components"][0]["size"], [3.0, 1.0])
 
     def test_light_nodes_face_like_in_blender(self):
         self.assertEqual(_rounded(self.nodes["sun"]["rotation"]), [-0.70711, 0.0, 0.0, 0.70711])
@@ -4233,27 +4255,27 @@ class TestExport(unittest.TestCase):
 
     def test_fixture_is_current(self):
         self.assertTrue(FIXTURE.is_file(), f"Missing {FIXTURE}, run tests/blender/sample_scene.py to create it")
-        self.assertEqual(_node_summary(read_gltf(FIXTURE)), _node_summary(self.gltf), "importer/tests/assets/sample_scene.glb is out of date, run tests/blender/sample_scene.py to regenerate it")
+        self.assertEqual(_node_summary(read_gltf(FIXTURE)), _node_summary(self.gltf), "egret_bevy/tests/assets/sample_scene.glb is out of date, run tests/blender/sample_scene.py to regenerate it")
 
     def test_prop_fixture_is_current(self):
         path = FIXTURE.parent / PROP
         self.assertTrue(path.is_file(), f"Missing {path}, run tests/blender/sample_scene.py to create it")
-        self.assertEqual(_node_summary(read_gltf(path)), _node_summary(self.props), f"importer/tests/assets/{PROP.as_posix()} is out of date, run tests/blender/sample_scene.py to regenerate it")
+        self.assertEqual(_node_summary(read_gltf(path)), _node_summary(self.props), f"egret_bevy/tests/assets/{PROP.as_posix()} is out of date, run tests/blender/sample_scene.py to regenerate it")
 
     def test_animations_start_at_zero(self):
         for gltf, name in ((self.gltf, "gate_open"), (self.props, "windmill_spin")):
             self.assertEqual([animation["name"] for animation in gltf["animations"]], [name])
             inputs = {gltf["accessors"][sampler["input"]]["min"][0] for sampler in gltf["animations"][0]["samplers"]}
             self.assertEqual(inputs, {0.0}, name)
-        blades = json.loads(next(node for node in self.props["nodes"] if node["name"] == "windmill_blades")["extras"]["bevy_components"])
+        blades = json.loads(next(node for node in self.props["nodes"] if node["name"] == "windmill_blades")["extras"]["egret"])
         self.assertEqual(blades["components"], [{"type": "animation", "clip": "windmill_spin", "repeat": True, "speed": 0.5}])
 
     def test_scene_reference_paths_follow_the_exported_scene(self):
         path = Path(self.directory.name) / "scenes" / "scene.glb"
         gltf = export_sample_scene(path, export_animations=False)
         nodes = {node["name"]: node for node in gltf["nodes"]}
-        self.assertEqual(json.loads(nodes["windmill_a"]["extras"]["bevy_components"])["components"], [{**WINDMILL, "path": "../props/windmill.glb"}])
-        self.assertEqual(json.loads(nodes["lamp_post_b"]["extras"]["bevy_components"])["components"], [{**LAMP_POST, "path": "../props/lamp_post.glb"}])
+        self.assertEqual(json.loads(nodes["windmill_a"]["extras"]["egret"])["components"], [{**WINDMILL, "path": "../props/windmill.glb"}])
+        self.assertEqual(json.loads(nodes["lamp_post_b"]["extras"]["egret"])["components"], [{**LAMP_POST, "path": "../props/lamp_post.glb"}])
         self.assertNotIn("animations", gltf)
 
     def test_plain_gltf_export_leaves_out_editor_state(self):
@@ -4261,13 +4283,13 @@ class TestExport(unittest.TestCase):
         bpy.context.scene.bevy_component_previews.scope = "ALL"
         bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_extras=True)
         gltf = read_gltf(path)
-        self.assertTrue(all(set(node.get("extras", {})) <= {"bevy_components"} for node in gltf["nodes"]))
-        self.assertTrue(all(set(scene.get("extras", {})) <= {"bevy_components"} for scene in gltf["scenes"]))
+        self.assertTrue(all(set(node.get("extras", {})) <= {"egret"} for node in gltf["nodes"]))
+        self.assertTrue(all(set(scene.get("extras", {})) <= {"egret"} for scene in gltf["scenes"]))
 
     def test_light_probe_files_are_embedded(self):
         gltf, binary = addon.compression.read_glb((Path(self.directory.name) / "sample_scene.glb").read_bytes())
         for name, source in (("room_probe", CUBEMAP), ("gi_volume", IRRADIANCE_VOLUME)):
-            component = json.loads(self.nodes[name]["extras"]["bevy_components"])["components"][0]
+            component = json.loads(self.nodes[name]["extras"]["egret"])["components"][0]
             self.assertNotIn("file", component)
             texture = gltf["textures"][component["texture"]]
             self.assertEqual(gltf["images"][texture["source"]], {"bufferView": gltf["images"][texture["source"]]["bufferView"], "mimeType": "image/ktx2", "name": source.stem})
@@ -4305,7 +4327,7 @@ class TestExport(unittest.TestCase):
             self.assertFalse(path.exists())
         finally:
             select(bpy.data.objects["lamp"])
-            bpy.ops.bevy_components.remove(index=list(bpy.data.objects["lamp"].bevy_component_data.components).index(item))
+            bpy.ops.egret.remove(index=list(bpy.data.objects["lamp"].bevy_component_data.components).index(item))
 
 
 def _vertex_count(gltf, name):
@@ -4339,6 +4361,7 @@ class TestBevyGltf(unittest.TestCase):
         add_component(crate, "COLLIDER", collider_shape="SPHERE", collider_radius=1.5)
         add_component(crate, "CUSTOM", custom_type="game::Loot", custom_json='{"gold": 3}')
         crate["note"] = "kept"
+        crate["bevy_components"] = "stale"
         rock = add_mesh(bpy.ops.mesh.primitive_ico_sphere_add, "rock", location=(4, 0, 0))
         add_component(rock, "VISIBILITY_RANGE")
         select(crate)
@@ -4364,14 +4387,14 @@ class TestBevyGltf(unittest.TestCase):
         self.assertEqual([message.split(":")[:2] for message in export.skipped], [["crate", " Custom JSON for game"]])
         self.assertEqual([node["name"] for node in gltf["nodes"]], ["crate"])
         extras = gltf["nodes"][0]["extras"]
-        self.assertEqual(list(extras), ["bevy_components"])
-        components = _rounded(json.loads(extras["bevy_components"])["components"])
+        self.assertEqual(list(extras), ["egret"])
+        components = _rounded(json.loads(extras["egret"])["components"])
         self.assertEqual([component["type"] for component in components], ["collider", "custom", "scene_reference"])
         self.assertEqual((components[0]["radius"], components[1]["data"], components[2]["path"]), (1.5, {"gold": 3}, "props/tree.glb"))
-        self.assertEqual((sorted(properties["nodes"][0]["extras"]), properties["nodes"][0]["extras"]["note"]), (["bevy_components", "note"], "kept"))
+        self.assertEqual((sorted(properties["nodes"][0]["extras"]), properties["nodes"][0]["extras"]["note"]), (["egret", "note"], "kept"))
         self.assertNotIn("extras", plain["nodes"][0])
         self.assertTrue(reference.enabled and broken.enabled)
-        self.assertNotIn("bevy_components", crate)
+        self.assertNotIn("egret", crate)
         bpy.context.scene.property_unset("bevy_glb_export")
 
     def test_single_prefab_exports_its_collider_and_lods(self):
@@ -4399,9 +4422,9 @@ class TestBevyGltf(unittest.TestCase):
             gltf = read_gltf(path)
         nodes = {node["name"]: node for node in gltf["nodes"]}
         self.assertEqual(set(nodes), {"lamp", "lamp_lod0", "lamp_lod1"})
-        exported = _rounded(json.loads(nodes["lamp"]["extras"]["bevy_components"])["components"])
+        exported = _rounded(json.loads(nodes["lamp"]["extras"]["egret"])["components"])
         self.assertEqual([(component["type"], component["shape"], component["radius"], component["height"], component["offset"]) for component in exported], [("collider", "cylinder", 0.3, 2.0, [0.0, 1.0, 0.0])])
-        ranges = {name: _rounded(json.loads(nodes[name]["extras"]["bevy_components"])["components"]) for name in ("lamp_lod0", "lamp_lod1")}
+        ranges = {name: _rounded(json.loads(nodes[name]["extras"]["egret"])["components"]) for name in ("lamp_lod0", "lamp_lod1")}
         self.assertEqual(ranges, {
             "lamp_lod0": [{"type": "visibility_range", "start": [0.0, 0.0], "end": [20.0, 25.0], "use_aabb": False}],
             "lamp_lod1": [{"type": "visibility_range", "start": [20.0, 25.0], "end": [80.0, 85.0], "use_aabb": False}],
@@ -4438,12 +4461,12 @@ class TestBevyGltf(unittest.TestCase):
             self.assertEqual(export(), ({"FINISHED"}, [({"INFO"}, f"Exported Bevy glTF: {path}")]))
             gltf = read_gltf(path)
             self.assertEqual(sorted(node["name"] for node in gltf["nodes"]), ["bulb", "lamp", "lamp_lod0", "lamp_lod1"])
-            self.assertEqual(json.loads(gltf["scenes"][0]["extras"]["bevy_components"])["components"], [])
+            self.assertEqual(json.loads(gltf["scenes"][0]["extras"]["egret"])["components"], [])
             self.assertEqual(export(use_selection=False, export_lights=False)[1][1][1].split(",")[0], "Left out bulb")
-            self.assertEqual([component["type"] for component in json.loads(read_gltf(path)["scenes"][0]["extras"]["bevy_components"])["components"]], ["ambient_light"])
+            self.assertEqual([component["type"] for component in json.loads(read_gltf(path)["scenes"][0]["extras"]["egret"])["components"]], ["ambient_light"])
             bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection
             self.assertEqual(export(use_selection=False, use_active_collection=True)[0], {"FINISHED"})
-            self.assertEqual(json.loads(read_gltf(path)["scenes"][0]["extras"]["bevy_components"])["components"], [])
+            self.assertEqual(json.loads(read_gltf(path)["scenes"][0]["extras"]["egret"])["components"], [])
             self.assertEqual(bpy.context.scene.bevy_glb_export.filepath, "")
 
 
@@ -4599,7 +4622,7 @@ class TestExportOptions(unittest.TestCase):
         self.scene["bevy_bsn_export"] = {"rust_file": "//src/level.rs", "assets_folder": "", "export_on_save": 1}
         self.scene["bevy_gltf_export_settings"] = {"use_selection": 1, "export_apply": 1}
         try:
-            self.assertEqual([list(scene.get("extras", {})) for scene in export_sample_scene(self.path)["scenes"]], [["bevy_components"]])
+            self.assertEqual([list(scene.get("extras", {})) for scene in export_sample_scene(self.path)["scenes"]], [["egret"]])
             self.assertNotIn("bevy_gltf_export_settings", self.scene)
         finally:
             self.scene.pop("bevy_bsn_export", None)
@@ -4672,9 +4695,9 @@ class TestExportOptions(unittest.TestCase):
 GAME = """
 import os, sys
 print("scene", *sys.argv[1:])
-print("view", os.environ.get("BEVY_COMPONENTS_VIEW", ""))
-print("2026-10-23T10:00:00.000000Z  WARN bevy_components_importer::system: subject: Invalid mass")
-print("2026-10-23T10:00:00.000000Z  WARN bevy_components_importer::system: Unnamed object: Invalid visibility range")
+print("view", os.environ.get("EGRET_VIEW", ""))
+print("2026-10-23T10:00:00.000000Z  WARN egret::system: subject: Invalid mass")
+print("2026-10-23T10:00:00.000000Z  WARN egret::system: Unnamed object: Invalid visibility range")
 """
 
 
@@ -4722,12 +4745,12 @@ class TestPlay(unittest.TestCase):
     def test_play_exports_again_and_runs_the_game_with_the_view(self):
         self._game(GAME, "{scene}")
         with self.assertRaisesRegex(RuntimeError, "Export the scene once"):
-            bpy.ops.bevy_components.play()
+            bpy.ops.egret.play()
         self.assertIn("Export the scene once, then Play exports it again each time", " ".join(self._panel().texts()))
         self.assertEqual(bpy.ops.export_scene.bevy_gltf(filepath=str(self.glb)), {"FINISHED"})
         self.glb.write_bytes(b"")
         with mock.patch.object(addon.operator, "viewport_view", return_value="1,3,-2,-0.707107,0,0,0.707107"):
-            self.assertEqual(bpy.ops.bevy_components.play(), {"FINISHED"})
+            self.assertEqual(bpy.ops.egret.play(), {"FINISHED"})
         game = addon.operator.last_game()
         self.assertTrue(game.wait(20))
         self.assertGreater(self.glb.stat().st_size, 0)
@@ -4740,37 +4763,37 @@ class TestPlay(unittest.TestCase):
         self.assertIn("my_game closed", texts)
         self.assertIn("Unnamed object: Invalid visibility range", texts)
         self.assertEqual([(text, properties.name) for text, properties, enabled in layout.buttons() if hasattr(properties, "name")], [("subject: Invalid mass", "subject")])
-        self.assertIn("bevy_components.show_game_output", layout.operators())
-        self.assertEqual(bpy.ops.bevy_components.show_game_output(), {"FINISHED"})
+        self.assertIn("egret.show_game_output", layout.operators())
+        self.assertEqual(bpy.ops.egret.show_game_output(), {"FINISHED"})
         self.assertEqual(bpy.data.texts[addon.operator.OUTPUT_TEXT].as_string().splitlines(), game.output())
 
     def test_play_restarts_and_stops_the_game(self):
         self._game("import time\nprint('ready', flush=True)\ntime.sleep(60)\n", "")
         self.assertEqual(bpy.ops.export_scene.bevy_gltf(filepath=str(self.glb)), {"FINISHED"})
-        self.assertEqual(bpy.ops.bevy_components.play(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.play(), {"FINISHED"})
         first = addon.operator.last_game()
         _until(first.output)
         status = FakeLayout(self)
         addon.menu.play_status(SimpleNamespace(layout=status), bpy.context)
-        self.assertEqual(([text for text in status.texts() if text], status.operators()), (["my_game running"], ["bevy_components.stop_game"]))
+        self.assertEqual(([text for text in status.texts() if text], status.operators()), (["my_game running"], ["egret.stop_game"]))
         self.assertIn("Restart", self._panel().texts())
-        self.assertEqual(bpy.ops.bevy_components.play(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.play(), {"FINISHED"})
         second = addon.operator.last_game()
         self.assertTrue(first.wait(10) and first.stopped)
         self.assertTrue(second.running)
-        self.assertEqual(bpy.ops.bevy_components.stop_game(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.stop_game(), {"FINISHED"})
         self.assertTrue(second.wait(10) and second.stopped and not second.failed)
         self.assertIn("Stopped my_game", self._panel().texts())
         status = FakeLayout(self)
         addon.menu.play_status(SimpleNamespace(layout=status), bpy.context)
         self.assertEqual(status.calls, [])
         with self.assertRaises(RuntimeError):
-            bpy.ops.bevy_components.stop_game()
+            bpy.ops.egret.stop_game()
 
     def test_failed_games_explain_why(self):
         self._game("import sys\nprint(\"thread 'main' panicked at src/main.rs:3:5:\")\nprint('No scene file')\nsys.exit(101)\n", "")
         self.assertEqual(bpy.ops.export_scene.bevy_gltf(filepath=str(self.glb)), {"FINISHED"})
-        self.assertEqual(bpy.ops.bevy_components.play(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.play(), {"FINISHED"})
         self.assertTrue(addon.operator.last_game().wait(20))
         self.assertIn("my_game stopped with exit code 101: No scene file", " ".join(self._panel().texts()))
 
@@ -4780,7 +4803,7 @@ class TestPlay(unittest.TestCase):
         layout = self._panel()
         self.assertIn("Set the game project folder", " ".join(layout.texts()))
         self.assertEqual([properties.module for text, properties, enabled in layout.buttons() if hasattr(properties, "module")], [addon.__name__])
-        importer = Path(__file__).resolve().parents[2] / "importer"
+        importer = Path(__file__).resolve().parents[2] / "egret_bevy"
         self.preferences.viewer_folder = str(importer)
         self.assertEqual(addon.project.play_target(bpy.context), (importer, addon.play.VIEWER_COMMAND))
         self.assertIn("Opens the scene in the importer's viewer", self._panel().texts())
@@ -4795,7 +4818,7 @@ class TestPlay(unittest.TestCase):
             addon.project.play_target(bpy.context)
         panel = SimpleNamespace(layout=FakeLayout(self), bl_rna=self.preferences.bl_rna, ktx_path="", schema_path="", game_folder=str(other), run_command="cargo run", viewer_folder=str(other))
         addon.preferences.BEVY_AP_preferences.draw(panel, bpy.context)
-        self.assertEqual([text for text in panel.layout.alerts() if str(other) in text], [f"{other} has no Cargo.toml, pick the folder of your game's Cargo project", f"{other} has no viewer example, pick the bevy_components_importer folder"])
+        self.assertEqual([text for text in panel.layout.alerts() if str(other) in text], [f"{other} has no Cargo.toml, pick the folder of your game's Cargo project", f"{other} has no viewer example, pick the egret_bevy folder"])
 
     def test_exports_default_into_the_game_project(self):
         name = addon.files.snake_case(bpy.context.scene.name)
@@ -4819,13 +4842,13 @@ class TestPlay(unittest.TestCase):
         self.assertEqual(operator.filepath, os.path.join(str(self.project / "assets"), ""))
         tree = self.project / "assets" / "props" / "tree.glb"
         select(self.obj)
-        self.assertEqual(bpy.ops.bevy_components.pick_file(index=0, target="scene_file", filepath=str(tree), relative_path=False), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.pick_file(index=0, target="scene_file", filepath=str(tree), relative_path=False), {"FINISHED"})
         self.assertEqual(reference.scene_file, str(tree))
         operator.filepath = ""
         addon.operator.BEVY_OT_pick_file.invoke(operator, context, None)
         self.assertEqual(operator.filepath, str(tree))
-        self.assertEqual(bpy.ops.bevy_components.pick_file(index=1, target="scene_file", filepath=str(tree)), {"CANCELLED"})
-        self.assertEqual(bpy.ops.bevy_components.pick_file(index=0, target="probe_file", filepath=str(tree)), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.pick_file(index=1, target="scene_file", filepath=str(tree)), {"CANCELLED"})
+        self.assertEqual(bpy.ops.egret.pick_file(index=0, target="probe_file", filepath=str(tree)), {"CANCELLED"})
         sound = SimpleNamespace(index=1, filepath="")
         self.assertEqual(addon.operator.BEVY_OT_pick_sound.invoke(sound, context, None), {"RUNNING_MODAL"})
         self.assertEqual(sound.filepath, os.path.join(str(self.project / "assets" / "sounds"), ""))
@@ -4902,7 +4925,7 @@ def _set_node_input(modifier, name, value):
 
 
 def _scene_components(node):
-    return json.loads(node["extras"]["bevy_components"])["components"]
+    return json.loads(node["extras"]["egret"])["components"]
 
 
 class _ExporterOperator(SimpleNamespace):
@@ -5259,7 +5282,7 @@ class TestBakeLighting(unittest.TestCase):
         floor = bpy.context.object
         floor.name = name
         item = add_component(floor, "LIGHTMAP", lightmap_resolution=resolution)
-        bpy.ops.bevy_components.unwrap_lightmap()
+        bpy.ops.egret.unwrap_lightmap()
         return floor, item
 
     def test_lightmaps_hold_light_where_bevy_samples_it(self):
@@ -5268,7 +5291,7 @@ class TestBakeLighting(unittest.TestCase):
         floor, item = self._lightmapped()
         self.settings.samples = 32
         before = (len(bpy.data.materials), len(bpy.data.images), len(floor.material_slots), [obj.name for obj in bpy.context.selected_objects], bpy.context.view_layer.objects.active)
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(object_name="floor", index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(object_name="floor", index=0), {"FINISHED"})
         self.assertEqual(item.probe_file, "//baked_lighting/floor_lightmap.ktx2")
         self.assertEqual((len(bpy.data.materials), len(bpy.data.images), len(floor.material_slots), [obj.name for obj in bpy.context.selected_objects], bpy.context.view_layer.objects.active), before)
         pixels = _lightmap_pixels(item.probe_file)
@@ -5293,7 +5316,7 @@ class TestBakeLighting(unittest.TestCase):
         for baked in (False, True):
             light.light_baked = baked
             self.assertEqual(addon.bake.lighting_jobs(self.scene.objects, self.settings.folder)[0]["baked_lamps"], ["sun"] if baked else [])
-            self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+            self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
             lightmaps[baked] = _lightmap_pixels(item.probe_file)[32:96, 32:96]
         self.assertLess(lightmaps[False].max(), 5.0)
         self.assertAlmostEqual(float(lightmaps[True].mean()) / (3.0 / math.pi * 683), 1.0, delta=0.05)
@@ -5305,7 +5328,7 @@ class TestBakeLighting(unittest.TestCase):
         add_component(floor, "LIGHTMAP")
         message = "floor has no second UV map for its lightmap. Click Unwrap Lightmap UVs on its Lightmap"
         with self.assertRaisesRegex(RuntimeError, message):
-            bpy.ops.bevy_components.bake_lighting()
+            bpy.ops.egret.bake_lighting()
         operator = _bake_operator(layout=FakeLayout(self))
         addon.operator.BEVY_OT_bake_lighting.draw(operator, bpy.context)
         self.assertIn(message, " ".join(operator.layout.texts()))
@@ -5341,7 +5364,7 @@ class TestBakeLighting(unittest.TestCase):
         holder, item = self._probe("room", "REFLECTION_PROBE", volume_size=(3, 1, 2), bake_resolution="64")
         holder.rotation_euler = (0.3, 0.2, 0.9)
         holder.scale = (1, 2, 1)
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(object_name="room", index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(object_name="room", index=0), {"FINISHED"})
         pixels = _ktx2_pixels(item.probe_file)
         self.assertEqual(pixels.shape, (6, 64, 64, 4))
         for direction, color in SIDE_COLORS.items():
@@ -5355,7 +5378,7 @@ class TestBakeLighting(unittest.TestCase):
         _emissive(wall, (1.0, 0.0, 0.0))
         add_component(wall, "COLLIDER", collider_collision_only=True)
         self.assertEqual(addon.bake.bake_hidden(self.scene), ["wall"])
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(object_name="room", index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(object_name="room", index=0), {"FINISHED"})
         self.assertFalse(wall.hide_render)
         pixels = _ktx2_pixels(reflection.probe_file)
         self.assertLess(float(pixels[..., 0].mean() - pixels[..., 1].mean()), 0.05)
@@ -5377,7 +5400,7 @@ class TestBakeLighting(unittest.TestCase):
         world.bevy_sky.bake_resolution = "64"
         state = lambda: (len(bpy.data.scenes), len(bpy.data.objects), len(bpy.data.cameras), [image.name for image in bpy.data.images if image.type != "RENDER_RESULT"], bpy.context.scene, self.scene.render.engine)
         before = state()
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(sky=True), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(sky=True), {"FINISHED"})
         self.assertEqual(state(), before)
         self.assertEqual(world.bevy_sky.sky_file, "//baked_lighting/bake_test_sky.ktx2")
         self.assertEqual(addon.validation.sky_check(world)[:2], (None, "64 × 64 cubemap"))
@@ -5400,7 +5423,7 @@ class TestBakeLighting(unittest.TestCase):
         sky.bake_resolution = "64"
         check = lambda: [addon.validation.describe(issue) for issue in addon.validation.stale_bakes(bpy.data.objects)]
         self.assertEqual(check(), [])
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
         self.assertEqual(json.loads(reflection.bake_fingerprint)["file"], "//baked_lighting/room_reflection.ktx2")
         self.assertEqual(check(), [])
         far.location.x = 30
@@ -5425,7 +5448,7 @@ class TestBakeLighting(unittest.TestCase):
         self.assertEqual(check(), [])
         reflection.probe_file = "//baked_lighting/room_reflection.ktx2"
         sky.sky_file = "//baked_lighting/bake_test_sky.ktx2"
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
         self.assertEqual(check(), [])
         bpy.ops.wm.save_mainfile()
         bpy.ops.wm.open_mainfile(filepath=bpy.data.filepath)
@@ -5437,7 +5460,7 @@ class TestBakeLighting(unittest.TestCase):
         wall = add_mesh(bpy.ops.mesh.primitive_cube_add, "wall", size=1, location=(0, 0, 0.5))
         floor, item = self._lightmapped()
         check = lambda: [addon.validation.describe(issue) for issue in addon.validation.stale_bakes([floor])]
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(object_name="floor", index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(object_name="floor", index=0), {"FINISHED"})
         self.assertEqual(check(), [])
         wall.location.z = 1
         self.assertEqual(check(), ["floor: Baked before the meshes around it changed, so the lightmap is out of date. Bake again"])
@@ -5468,10 +5491,10 @@ class TestBakeLighting(unittest.TestCase):
             operator = _bake_operator(layout=FakeLayout(self))
             addon.operator.BEVY_OT_bake_lighting.draw(operator, bpy.context)
             self.assertNotIn("Nothing to export again yet", " ".join(operator.layout.texts()))
-            self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+            self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
         node = next(node for node in read_gltf(path)["nodes"] if node["name"] == "room")
-        self.assertEqual(json.loads(node["extras"]["bevy_components"])["components"][0]["type"], "reflection_probe")
-        self.assertIn("texture", json.loads(node["extras"]["bevy_components"])["components"][0])
+        self.assertEqual(json.loads(node["extras"]["egret"])["components"][0]["type"], "reflection_probe")
+        self.assertIn("texture", json.loads(node["extras"]["egret"])["components"][0])
         path.unlink()
         with _remembered_exports():
             operator = _bake_operator(_folder=self.settings.folder)
@@ -5495,12 +5518,12 @@ class TestBakeLighting(unittest.TestCase):
         operator = _bake_operator(layout=FakeLayout(self), sky=True)
         addon.operator.BEVY_OT_bake_lighting.draw(operator, bpy.context)
         self.assertIn("Bakes the sky", operator.layout.texts())
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
         self.assertEqual(sorted(path.name for path in self.folder.iterdir()), ["bake_test_sky.ktx2", "room_reflection.ktx2"])
         self.assertEqual(sky.sky_file, "//baked_lighting/bake_test_sky.ktx2")
         sky.enabled = False
         with self.assertRaisesRegex(RuntimeError, "No Bevy Sky or enabled Lightmaps, Reflection Probes or Irradiance Volumes to bake"):
-            bpy.ops.bevy_components.bake_lighting(sky=True)
+            bpy.ops.egret.bake_lighting(sky=True)
 
     def test_irradiance_volumes_hold_light_from_each_side_of_each_voxel(self):
         _emissive(add_mesh(bpy.ops.mesh.primitive_cube_add, "green", size=2, location=(4, 0, 0)), (0.0, 1.0, 0.0))
@@ -5508,7 +5531,7 @@ class TestBakeLighting(unittest.TestCase):
         _emissive(add_mesh(bpy.ops.mesh.primitive_cube_add, "blue", size=2, location=(0, -4, 0)), (0.0, 0.0, 1.0))
         holder, item = self._probe("gi", "IRRADIANCE_VOLUME", volume_size=(2, 2, 2), bake_voxels=(2, 2, 2))
         self.settings.samples = 16
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
         pixels = _ktx2_pixels(item.probe_file)
         self.assertEqual(pixels.shape, (6, 4, 2, 4))
         side = lambda axis, negative, x, y, z: pixels[axis * 2 + z, negative * 2 + y, x, :3]
@@ -5535,7 +5558,7 @@ class TestBakeLighting(unittest.TestCase):
         sides = {}
         for lamp_direct in (False, True):
             self.settings.lamp_direct = lamp_direct
-            self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+            self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
             pixels = _ktx2_pixels(item.probe_file)
             sides[lamp_direct] = (pixels[1, 0, 0, :3], pixels[1, 1, 0, :3])
         self.assertLess(sides[False][0].max(), 0.01)
@@ -5550,25 +5573,25 @@ class TestBakeLighting(unittest.TestCase):
         gi, volume = self._probe("gi", "IRRADIANCE_VOLUME", bake_voxels=(3, 2, 1))
         same, clash = self._probe("room probe_001", "REFLECTION_PROBE", bake_resolution="64")
         _off, disabled = self._probe("off", "REFLECTION_PROBE", enabled=False)
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
         self.assertEqual((reflection.probe_file, volume.probe_file, clash.probe_file, disabled.probe_file), ("//baked_lighting/room_probe_001_reflection.ktx2", "//baked_lighting/gi_irradiance.ktx2", "//baked_lighting/room_probe_001_reflection_2.ktx2", ""))
         self.assertEqual(sorted(path.name for path in self.folder.iterdir()), ["gi_irradiance.ktx2", "room_probe_001_reflection.ktx2", "room_probe_001_reflection_2.ktx2"])
         self.assertEqual(addon.validation.texture_check(room, reflection)[:2], (None, "64 × 64 cubemap"))
         self.assertEqual(addon.validation.texture_check(gi, volume)[:2], (None, "3 × 2 × 1 voxels"))
         self.assertEqual(_stored(gi)["components"][0]["file"], "//baked_lighting/gi_irradiance.ktx2")
         self.settings.folder = str(Path(self.directory.name) / "absolute")
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(object_name="gi", index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(object_name="gi", index=0), {"FINISHED"})
         self.assertEqual(volume.probe_file, str(Path(self.directory.name) / "absolute" / "gi_irradiance.ktx2"))
         self.settings.folder = "//"
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(object_name="gi", index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(object_name="gi", index=0), {"FINISHED"})
         self.assertEqual(volume.probe_file, "//gi_irradiance.ktx2")
 
-    @unittest.skipUnless(os.environ.get("BEVY_COMPONENTS_REQUIRE_KTX") or _encoder_available(), "KTX-Software is not installed")
+    @unittest.skipUnless(os.environ.get("EGRET_REQUIRE_KTX") or _encoder_available(), "KTX-Software is not installed")
     def test_baked_files_pass_khronos_validation(self):
         _room, reflection = self._probe("room", "REFLECTION_PROBE", bake_resolution="64")
         _gi, volume = self._probe("gi", "IRRADIANCE_VOLUME", bake_voxels=(3, 2, 1))
         _floor, lightmap = self._lightmapped(resolution="128")
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
         path, _version = addon.encoder.check_encoder()
         for item in (reflection, volume, lightmap):
             result = subprocess.run([str(path), "validate", bpy.path.abspath(item.probe_file)], capture_output=True, text=True)
@@ -5577,25 +5600,25 @@ class TestBakeLighting(unittest.TestCase):
     def test_one_probe_bakes_alone(self):
         _first, first = self._probe("first", "REFLECTION_PROBE", bake_resolution="64")
         _second, second = self._probe("second", "IRRADIANCE_VOLUME", bake_voxels=(1, 1, 1))
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(object_name="second", index=0), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(object_name="second", index=0), {"FINISHED"})
         self.assertEqual((first.probe_file, second.probe_file), ("", "//baked_lighting/second_irradiance.ktx2"))
         self.assertEqual([path.name for path in self.folder.iterdir()], ["second_irradiance.ktx2"])
         with self.assertRaisesRegex(RuntimeError, "No Bevy Sky or enabled Lightmaps, Reflection Probes or Irradiance Volumes to bake"):
-            bpy.ops.bevy_components.bake_lighting(object_name="second", index=1)
+            bpy.ops.egret.bake_lighting(object_name="second", index=1)
 
     def test_needs_a_folder_and_object_mode(self):
         cube = add_mesh(bpy.ops.mesh.primitive_cube_add, "cube")
         self._probe("room", "REFLECTION_PROBE", bake_resolution="64")
         self.settings.folder = " "
         with self.assertRaisesRegex(RuntimeError, "Pick a folder for the baked lighting files"):
-            bpy.ops.bevy_components.bake_lighting()
+            bpy.ops.egret.bake_lighting()
         select(cube)
         bpy.ops.object.mode_set(mode="EDIT")
         try:
-            self.assertFalse(bpy.ops.bevy_components.bake_lighting.poll())
+            self.assertFalse(bpy.ops.egret.bake_lighting.poll())
         finally:
             bpy.ops.object.mode_set(mode="OBJECT")
-        self.assertTrue(bpy.ops.bevy_components.bake_lighting.poll())
+        self.assertTrue(bpy.ops.egret.bake_lighting.poll())
 
     def test_unsaved_files_need_a_folder_of_their_own(self):
         bpy.ops.wm.read_homefile(use_empty=True)
@@ -5605,9 +5628,9 @@ class TestBakeLighting(unittest.TestCase):
         settings.samples = 4
         _gi, volume = self._probe("gi", "IRRADIANCE_VOLUME", bake_voxels=(1, 1, 1))
         with self.assertRaisesRegex(RuntimeError, "Save the .blend file first, or pick a bake folder that does not start with //"):
-            bpy.ops.bevy_components.bake_lighting()
+            bpy.ops.egret.bake_lighting()
         settings.folder = str(self.folder)
-        self.assertEqual(bpy.ops.bevy_components.bake_lighting(), {"FINISHED"})
+        self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
         self.assertEqual(volume.probe_file, str(self.folder / "gi_irradiance.ktx2"))
 
     def test_failures_keep_the_probes_that_finished(self):
@@ -5620,7 +5643,7 @@ class TestBakeLighting(unittest.TestCase):
 
         with mock.patch.object(addon.operator, "bake_jobs", failing):
             with self.assertRaisesRegex(RuntimeError, "Baking lighting failed after 1 reflection probe: Cycles ran out of memory"):
-                bpy.ops.bevy_components.bake_lighting()
+                bpy.ops.egret.bake_lighting()
         self.assertEqual((first.probe_file, second.probe_file), ("//baked_lighting/first_reflection.ktx2", ""))
 
     def test_dialog_shows_the_settings_and_what_it_bakes(self):
@@ -5670,7 +5693,7 @@ class TestBakeLighting(unittest.TestCase):
         context = self._context()
         operator = self._start(context)
         scratch = Path(operator._directory.name)
-        bpy.ops.bevy_components.cancel_bake()
+        bpy.ops.egret.cancel_bake()
         self.assertEqual(_wait_for(operator, context), {"CANCELLED"})
         self.assertEqual(operator.reports, [("INFO", "Cancelled baking lighting")])
         self.assertEqual(reflection.probe_file, "")
@@ -5796,7 +5819,7 @@ def _material_summary(gltf):
     return [resolve(material) for material in gltf["materials"]]
 
 
-@unittest.skipUnless(os.environ.get("BEVY_COMPONENTS_REQUIRE_KTX") or _encoder_available(), "KTX-Software is not installed")
+@unittest.skipUnless(os.environ.get("EGRET_REQUIRE_KTX") or _encoder_available(), "KTX-Software is not installed")
 class TestTextureCompression(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -5916,7 +5939,7 @@ class TestTextureCompression(unittest.TestCase):
             self.cache_patch.start()
         self.assertTrue(cache.is_dir())
         self.assertEqual(cache.name, "texture_cache")
-        self.assertEqual(cache.parent.name, "bevy_components")
+        self.assertEqual(cache.parent.name, "egret")
 
 
 class TestTextureCompressionErrors(unittest.TestCase):

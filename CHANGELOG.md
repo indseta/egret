@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0 (2026-12-05)
+
+### Changed
+
+- Bevy Components is now **Egret**. The repository moved to [indseta/egret](https://github.com/indseta/egret), with the Blender addon in `egret_blender/` and the Bevy importer in `egret_bevy/`.
+- The importer is the `egret` crate on [crates.io](https://crates.io/crates/egret), so `cargo add egret` replaces unzipping `bevy_components_importer`. Its plugin is now `EgretPlugin`. The rest of its API keeps its names.
+- The addon's id is `egret`, its operators are `bpy.ops.egret.*`, and its 3D Viewport sidebar tab and menus are called **Egret**. Releases hold `egret_blender_<version>.zip` and `egret_bevy_<version>.zip`.
+- Exports write their components under the `egret` glTF extras key, and the crate still reads the `bevy_components` key of older exports.
+- `BlenderSchemaPlugin` writes `egret_schema.json`, Play passes the viewport's view in `EGRET_VIEW`, and new presets are saved in Blender's `scripts/presets/egret` folder.
+
+### Upgrading from 0.5.7
+
+- In Blender, disable and remove Bevy Components before installing Egret, since both register the same properties. The components in your .blend files stay, presets in `scripts/presets/bevy_components` still show up, and a `bevy_components_schema.json` is still found until your game writes `egret_schema.json`. Set the add-on preferences, such as the KTX-Software path, Game Project and Importer folder, again.
+- In your game, replace `bevy_components_importer` with `egret = "0.6"` in `Cargo.toml`, `bevy_components_importer::` with `egret::` and `BlenderBevyComponentsPlugin` with `EgretPlugin`. Update the game and the addon together: GLBs exported by 0.5 load in `egret`, but `bevy_components_importer` cannot read GLBs exported by Egret.
+
 ## 0.5.7 (2026-11-15)
 
 ### Fixed

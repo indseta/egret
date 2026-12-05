@@ -6,7 +6,7 @@ import struct
 import unittest
 import zlib
 
-MODULE = pathlib.Path(__file__).resolve().parents[1] / "addon" / "compression.py"
+MODULE = pathlib.Path(__file__).resolve().parents[1] / "egret_blender" / "compression.py"
 spec = importlib.util.spec_from_file_location("bevy_compression", MODULE)
 compression = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(compression)

@@ -9,7 +9,7 @@ import time
 import unittest
 from unittest import mock
 
-MODULE = pathlib.Path(__file__).resolve().parents[1] / "addon" / "play.py"
+MODULE = pathlib.Path(__file__).resolve().parents[1] / "egret_blender" / "play.py"
 spec = importlib.util.spec_from_file_location("bevy_play", MODULE)
 play = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(play)
@@ -67,7 +67,7 @@ class FolderTests(unittest.TestCase):
             self.assertEqual(play.check_viewer_folder(folder), pathlib.Path(folder))
 
     def test_the_importer_has_the_viewer_example(self):
-        play.check_viewer_folder(MODULE.parents[1] / "importer")
+        play.check_viewer_folder(MODULE.parents[1] / "egret_bevy")
 
 
 class CommandTests(unittest.TestCase):
@@ -109,15 +109,17 @@ class OutputTests(unittest.TestCase):
 
     def test_log_lines_are_shortened_for_the_panel(self):
         self.assertEqual(play.short_line("2026-10-24T01:23:16.316246Z  INFO bevy_pbr::cluster: GPU clustering is supported"), "GPU clustering is supported")
-        self.assertEqual(play.short_line("2026-10-24T01:23:16.879145Z  WARN bevy_components_importer::system: speaker: Audio Player has no sound file"), "WARN speaker: Audio Player has no sound file")
+        self.assertEqual(play.short_line("2026-10-24T01:23:16.879145Z  WARN egret::system: speaker: Audio Player has no sound file"), "WARN speaker: Audio Player has no sound file")
         self.assertEqual(play.short_line("   Compiling my_game v0.1.0"), "Compiling my_game v0.1.0")
 
     def test_importer_warnings_are_picked_out_of_the_log(self):
-        line = "2026-10-23T10:00:00.123456Z  WARN bevy_components_importer::system: crate: Invalid visibility range"
+        line = "2026-10-23T10:00:00.123456Z  WARN egret::system: crate: Invalid visibility range"
         self.assertEqual(play.importer_warning(line), "crate: Invalid visibility range")
-        self.assertEqual(play.importer_warning("WARN bevy_components_importer: Lamp: Ambient light belongs on the scene, not on an object"), "Lamp: Ambient light belongs on the scene, not on an object")
+        self.assertEqual(play.importer_warning("WARN egret: Lamp: Ambient light belongs on the scene, not on an object"), "Lamp: Ambient light belongs on the scene, not on an object")
         self.assertIsNone(play.importer_warning("2026-10-23T10:00:00Z  WARN bevy_render: crate: Something else"))
-        self.assertIsNone(play.importer_warning("2026-10-23T10:00:00Z  INFO bevy_components_importer: crate: Loaded"))
+        self.assertIsNone(play.importer_warning("2026-10-23T10:00:00Z  INFO egret: crate: Loaded"))
+        self.assertIsNone(play.importer_warning("2026-10-23T10:00:00Z  WARN egret_game::system: crate: Not from the importer"))
+        self.assertEqual(play.importer_warning("2026-10-23T10:00:00Z  WARN bevy_components_importer::system: crate: Invalid mass"), "crate: Invalid mass")
 
     def test_warnings_split_at_the_longest_object_name(self):
         names = ["Cube", "Cube: Base", "Lamp"]
@@ -128,7 +130,7 @@ class OutputTests(unittest.TestCase):
 
 class GameProcessTests(unittest.TestCase):
     def test_output_warnings_and_the_view_reach_the_panel(self):
-        warning = "\x1b[33m WARN\x1b[0m bevy_components_importer::system: crate: Invalid mass"
+        warning = "\x1b[33m WARN\x1b[0m egret::system: crate: Invalid mass"
         code = f"""
             import os, sys
             print(os.environ.get("{play.VIEW_VARIABLE}"))

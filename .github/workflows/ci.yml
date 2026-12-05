@@ -54,7 +54,7 @@ jobs:
             - name: Check Python syntax and run unit tests
               run: |
                   python -m pip install numpy
-                  python -m compileall -q addon scripts tests
+                  python -m compileall -q egret_blender scripts tests
                   python -m unittest discover -s tests -v
 
             - name: Package Blender extension
@@ -62,7 +62,7 @@ jobs:
 
             - name: Run Blender 4.2 tests
               env:
-                  BEVY_COMPONENTS_REQUIRE_KTX: 1
+                  EGRET_REQUIRE_KTX: 1
               run: |
                   pip install bpy==4.2.23
                   python tests/blender/run.py -v
@@ -73,7 +73,7 @@ jobs:
 
             - name: Run Blender 5.2 tests
               env:
-                  BEVY_COMPONENTS_REQUIRE_KTX: 1
+                  EGRET_REQUIRE_KTX: 1
               run: |
                   pip install bpy==5.2.3
                   python tests/blender/run.py -v
@@ -82,16 +82,16 @@ jobs:
 
             - uses: Swatinem/rust-cache@v2
               with:
-                  workspaces: importer
+                  workspaces: egret_bevy
                   save-if: ${{ github.ref == 'refs/heads/main' }}
 
-            - name: Test importer
-              run: cargo test --manifest-path importer/Cargo.toml
+            - name: Test Bevy importer
+              run: cargo test --manifest-path egret_bevy/Cargo.toml
 
             - name: Render compressed scenes on the GPU
               env:
-                  BEVY_COMPONENTS_RENDER_OUTPUT: ${{ github.workspace }}/renders
-              run: cargo test --manifest-path importer/Cargo.toml --test rendering -- --ignored --nocapture
+                  EGRET_RENDER_OUTPUT: ${{ github.workspace }}/renders
+              run: cargo test --manifest-path egret_bevy/Cargo.toml --test rendering -- --ignored --nocapture
 
             - name: Upload renders
               if: failure()
@@ -106,7 +106,7 @@ jobs:
               if: github.event_name == 'pull_request'
               uses: actions/upload-artifact@v4
               with:
-                  name: bevy_components_addon
+                  name: egret_blender
                   path: dist/*.zip
                   retention-days: 7
 
@@ -115,12 +115,12 @@ jobs:
             - name: Publish release when the version is new
               if: github.event_name == 'push' && github.ref == 'refs/heads/main'
               run: |
-                  version=$(python3 -c 'import tomllib; print(tomllib.load(open("addon/blender_manifest.toml", "rb"))["version"])')
-                  tag="bevy_components_${version//./_}"
+                  version=$(python3 -c 'import tomllib; print(tomllib.load(open("egret_blender/blender_manifest.toml", "rb"))["version"])')
+                  tag="egret_${version//./_}"
                   if gh release view "$tag" > /dev/null 2>&1; then
                       echo "$tag is already released, bump the version to publish a new one"
                       exit 0
                   fi
-                  git archive --format=zip --prefix="bevy_components_importer/" -o "dist/bevy_components_importer_${version//./_}.zip" HEAD:importer . ':!tests'
+                  git archive --format=zip --prefix="egret_bevy/" -o "dist/egret_bevy_${version//./_}.zip" HEAD:egret_bevy . ':!tests'
                   python3 scripts/release_notes.py "$version" > "$RUNNER_TEMP/release_notes.md"
-                  gh release create "$tag" "dist/bevy_components_${version//./_}.zip" "dist/bevy_components_importer_${version//./_}.zip" --target "$GITHUB_SHA" --title "Bevy Components $version" --notes-file "$RUNNER_TEMP/release_notes.md"
+                  gh release create "$tag" "dist/egret_blender_${version//./_}.zip" "dist/egret_bevy_${version//./_}.zip" --target "$GITHUB_SHA" --title "Egret $version" --notes-file "$RUNNER_TEMP/release_notes.md"

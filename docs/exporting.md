@@ -1,6 +1,6 @@
 # Exporting
 
-**File > Export > Bevy glTF (.glb)** writes a level, a prop or anything else you would export as glTF to one GLB file, with each object's components in its glTF extras. It is Blender's own glTF export, with the same dialog and options such as **Include > Limit to > Selected Objects**, plus a **Bevy** panel with **Export on Save**, **Texture Compression** and the [checks](#checks). It always writes the Bevy components, also with **Include > Data > Custom Properties** off. The same export sits in the dropdown next to **Add Component** and in **3D Viewport > N > Bevy > Export**, and it can be a collection's exporter under **Properties > Collection > Exporters**. To make the GLB smaller, see [texture compression](texture_compression.md).
+**File > Export > Bevy glTF (.glb)** writes a level, a prop or anything else you would export as glTF to one GLB file, with each object's components in its glTF extras. It is Blender's own glTF export, with the same dialog and options such as **Include > Limit to > Selected Objects**, plus a **Bevy** panel with **Export on Save**, **Texture Compression** and the [checks](#checks). It always writes the Bevy components, also with **Include > Data > Custom Properties** off. The same export sits in the dropdown next to **Add Component** and in **3D Viewport > N > Egret > Export**, and it can be a collection's exporter under **Properties > Collection > Exporters**. To make the GLB smaller, see [texture compression](texture_compression.md).
 
 Blender's plain **glTF 2.0** export writes the components only when **Include > Custom Properties** is ticked, and leaves out prefabs, texture compression and the checks.
 
@@ -28,17 +28,17 @@ The export runs the checks first and stops when one finds an error. The file is 
 
 ## Export Again
 
-After the first export, **Export Again** in **File > Export**, the dropdown next to **Add Component** and **3D Viewport > N > Bevy > Export** writes the same file with the same settings, without the file dialog, and the dialog opens with them. **Remember Export Settings**, ticked by default, makes an export the one that Export Again, Export on Save and Play repeat; untick it for a one-off export. `bpy.ops.export_scene.bevy_gltf(again=True)` does the same from a script, also from the command line with prefabs and texture compression, as long as the add-on is enabled there:
+After the first export, **Export Again** in **File > Export**, the dropdown next to **Add Component** and **3D Viewport > N > Egret > Export** writes the same file with the same settings, without the file dialog, and the dialog opens with them. **Remember Export Settings**, ticked by default, makes an export the one that Export Again, Export on Save and Play repeat; untick it for a one-off export. `bpy.ops.export_scene.bevy_gltf(again=True)` does the same from a script, also from the command line with prefabs and texture compression, as long as the add-on is enabled there:
 
 ```sh
-blender -b level.blend --addons bl_ext.user_default.bevy_components --python-expr "import bpy; bpy.ops.export_scene.bevy_gltf(again=True)"
+blender -b level.blend --addons bl_ext.user_default.egret --python-expr "import bpy; bpy.ops.export_scene.bevy_gltf(again=True)"
 ```
 
 `user_default` is the repository the add-on was installed into. With more than one scene in the file, **Export All Scenes (.glb)** exports every scene that was exported before to its own GLB, with that scene's settings.
 
 ## Hot reload
 
-Turn on **Export on Save** in the export dialog's **Bevy** panel or under **3D Viewport > N > Bevy > Export**, and every save of the .blend file exports the scene again with the same settings. When that export fails, a message says why and the previous file stays. Enable Bevy's `file_watcher` feature in your game, and it reloads the scene while it runs, with the components rebuilt once:
+Turn on **Export on Save** in the export dialog's **Bevy** panel or under **3D Viewport > N > Egret > Export**, and every save of the .blend file exports the scene again with the same settings. When that export fails, a message says why and the previous file stays. Enable Bevy's `file_watcher` feature in your game, and it reloads the scene while it runs, with the components rebuilt once:
 
 ```toml
 bevy = { version = "0.20", features = ["file_watcher"] }
