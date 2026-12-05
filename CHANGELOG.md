@@ -9,7 +9,7 @@
 - The addon's id is `egret`, its operators are `bpy.ops.egret.*`, and its 3D Viewport sidebar tab and menus are called **Egret**. Releases hold `egret_blender_<version>.zip` and `egret_bevy_<version>.zip`.
 - Exports write their components under the `egret` glTF extras key, and the crate still reads the `bevy_components` key of older exports.
 - `BlenderSchemaPlugin` writes `egret_schema.json`, Play passes the viewport's view in `EGRET_VIEW`, and new presets are saved in Blender's `scripts/presets/egret` folder.
-- The extension passes the Blender Extensions Platform's checks: its file permission reason is shorter, and its tags are Game Engine, Import-Export and Physics.
+- The extension passes the Blender Extensions Platform's checks: its file permission reason is shorter, it declares the clipboard permission that Copy and Paste components use, and its tags are Game Engine, Import-Export and Physics.
 
 ### Upgrading from 0.5.7
 

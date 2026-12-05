@@ -13,3 +13,4 @@ copyright = ["2026 Ask Indset"]
 
 [permissions]
 files = "Write exports, run KTX-Software and run your game from Play"
+clipboard = "Copy and paste components between objects"
