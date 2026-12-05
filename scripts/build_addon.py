@@ -3,7 +3,7 @@ import tomllib
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "addon"
+PACKAGE = ROOT / "egret_blender"
 
 
 def build():
@@ -13,7 +13,7 @@ def build():
     for path in files:
         if not path.is_file():
             raise FileNotFoundError(path)
-    output = ROOT / "dist" / f"bevy_components_{version.replace('.', '_')}.zip"
+    output = ROOT / "dist" / f"egret_blender_{version.replace('.', '_')}.zip"
     output.parent.mkdir(exist_ok=True)
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
         for path in files:

@@ -1,38 +1,36 @@
-# Bevy Components
+# Egret
 
-Blender addon for adding Bevy components to objects and exporting them as GLB files, plus a Rust importer that turns the GLB's components back into components in Bevy.
+Egret is a Blender addon for adding Bevy components to objects and exporting them as GLB files, plus `egret`, a Rust crate that turns the GLB's components back into components in Bevy.
 
 Requires Blender 4.2+, Bevy 0.20.1 and Avian 0.8.
 
 ## Install the addon
 
-1. Download `bevy_components_<version>.zip` from the [latest release](https://github.com/indseta/bevy_components/releases/latest).
+1. Download `egret_blender_<version>.zip` from the [latest release](https://github.com/indseta/egret/releases/latest).
 2. In Blender, open **Edit > Preferences > Get Extensions**, then **Install from Disk...** and pick the ZIP.
-3. Enable **Bevy Components** if it isn't enabled already.
-4. Find it under **Properties > Object > Components**, **3D Viewport > N > Bevy** or **3D Viewport > Object > Bevy Components**.
+3. Enable **Egret** if it isn't enabled already.
+4. Find it under **Properties > Object > Components**, **3D Viewport > N > Egret** or **3D Viewport > Object > Egret**.
 
-## Install the importer
+## Add the Bevy crate
 
-1. Download `bevy_components_importer_<version>.zip` from the same release and unzip it into your project. It extracts to a `bevy_components_importer/` folder.
-2. Add it as a path dependency:
+1. Add [egret](https://crates.io/crates/egret) to your game:
 
-```toml
-[dependencies]
-bevy_components_importer = { path = "bevy_components_importer" }
+```sh
+cargo add egret
 ```
 
-3. Register the plugin and spawn the exported scene:
+2. Register the plugin and spawn the exported scene:
 
 ```rust
 use avian3d::prelude::*;
 use bevy::prelude::*;
-use bevy_components_importer::BlenderBevyComponentsPlugin;
+use egret::EgretPlugin;
 
 fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins);
     app.add_plugins(PhysicsPlugins::default());
-    app.add_plugins(BlenderBevyComponentsPlugin);
+    app.add_plugins(EgretPlugin);
     app.add_systems(Startup, setup);
     app.run();
 }
@@ -42,19 +40,19 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 }
 ```
 
-4. To start gameplay once a scene is complete, observe `BlenderSceneReady`. It fires on the `WorldAssetRoot` entity after the importer has added everything, including mesh colliders, joints, lightmaps, probes and referenced scenes, and again whenever the scene reloads:
+3. To start gameplay once a scene is complete, observe `BlenderSceneReady`. It fires on the `WorldAssetRoot` entity after Egret has added everything, including mesh colliders, joints, lightmaps, probes and referenced scenes, and again whenever the scene reloads:
 
 ```rust
 commands.spawn(WorldAssetRoot(asset_server.load("scene.glb#Scene0"))).observe(|ready: On<BlenderSceneReady>| info!("{} is ready", ready.entity));
 ```
 
-The importer's warnings start with the Blender object's name, such as `crate: Invalid mass`, and it warns once when a scene comes from a newer addon than itself.
+Egret's warnings start with the Blender object's name, such as `crate: Invalid mass`, and it warns once when a scene comes from a newer addon than itself.
 
 ## Usage
 
 1. Select an object, press **Add Component** and pick a component, or start typing to search.
 2. Export the scene with **File > Export > Bevy glTF (.glb)**, Blender's glTF export with the Bevy settings added. After that, **Export Again** writes the same file with the same settings, without the file dialog. To export a single prop, tick **Include > Limit to > Selected Objects**.
-3. Put the GLB in your game's `assets/` folder and load it as above. Or set your game's folder as the **Game Project** and press **Play** in **3D Viewport > N > Bevy** to export and run the game in one click.
+3. Put the GLB in your game's `assets/` folder and load it as above. Or set your game's folder as the **Game Project** and press **Play** in **3D Viewport > N > Egret** to export and run the game in one click.
 
 Turn on **Export on Save** and enable Bevy's `file_watcher` feature, and the running game reloads the scene every time you save the .blend file.
 
@@ -83,11 +81,11 @@ The World properties add **Bevy Sky** and **Bevy Ambient Light**, and **Bevy Pre
 - [Lighting](docs/lighting.md): lights, ambient light, the sky, fog, light probes and baked lighting
 - [Exporting](docs/exporting.md): props with levels of detail, export options, Export Again, hot reload, prefabs and the checks
 - [Texture compression](docs/texture_compression.md): KTX2 textures embedded in the GLB
-- [Play and the viewer](docs/play.md): run your game from Blender, or open any scene in the importer's viewer
+- [Play and the viewer](docs/play.md): run your game from Blender, or open any scene in the crate's viewer
 - [Development](docs/development.md): tests, CI and releases
 
-What changed in each version is in the [changelog](CHANGELOG.md). The [importer README](importer/README.md) lists what each component becomes in Bevy.
+What changed in each version is in the [changelog](CHANGELOG.md). The [crate README](egret_bevy/README.md) lists what each component becomes in Bevy.
 
 ## License
 
-The Blender addon is GPL-3.0-or-later, see [LICENSE](LICENSE). The importer crate is MIT, see [importer/LICENSE](importer/LICENSE), so games that use it can have any license.
+The Blender addon is GPL-3.0-or-later, see [LICENSE](LICENSE). The `egret` crate is MIT, see [egret_bevy/LICENSE](egret_bevy/LICENSE), so games that use it can have any license.

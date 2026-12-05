@@ -1,14 +1,14 @@
 # Components
 
-Add components with **Add Component** in **Properties > Object > Components** or **3D Viewport > N > Bevy**. Physics, Rendering and Lighting components sit in submenus, and typing searches them all. For your game's own components, see [Custom components](custom_components.md). For lights, the sky, fog and light probes, see [Lighting](lighting.md).
+Add components with **Add Component** in **Properties > Object > Components** or **3D Viewport > N > Egret**. Physics, Rendering and Lighting components sit in submenus, and typing searches them all. For your game's own components, see [Custom components](custom_components.md). For lights, the sky, fog and light probes, see [Lighting](lighting.md).
 
 ## Working with components
 
 Each component works like a modifier: collapse it, untick it to leave it out of the export, or use its dropdown to copy it, copy it to the selected objects, reset or reorder it. Custom components can also be duplicated.
 
-**Copy Components** puts the active object's components on the clipboard and **Paste Components** adds them to the selected objects, also in another .blend file. Pasting replaces components of the same type. **Add Component > Presets > Save Components as Preset** keeps a set of components for every .blend file, and picking the preset adds them to the selected objects. Presets are JSON files in Blender's `scripts/presets/bevy_components` folder.
+**Copy Components** puts the active object's components on the clipboard and **Paste Components** adds them to the selected objects, also in another .blend file. Pasting replaces components of the same type. **Add Component > Presets > Save Components as Preset** keeps a set of components for every .blend file, and picking the preset adds them to the selected objects. Presets are JSON files in Blender's `scripts/presets/egret` folder.
 
-**3D Viewport > N > Bevy > Scene Overview** lists the objects with components, filtered by type or name, and clicking one selects it. **Select > Select by Bevy Component** selects them all at once. The Components and Bevy panel headers count the scene's errors and warnings and open the full list when clicked. The viewport labels the selected objects with what their components do, and other objects with their name and custom components. The **Object** menu and the right-click menu in the 3D Viewport have a **Bevy Components** submenu with these tools and Export Again, and F3 finds them too.
+**3D Viewport > N > Egret > Scene Overview** lists the objects with components, filtered by type or name, and clicking one selects it. **Select > Select by Bevy Component** selects them all at once. The Components and Bevy panel headers count the scene's errors and warnings and open the full list when clicked. The viewport labels the selected objects with what their components do, and other objects with their name and custom components. The **Object** menu and the right-click menu in the 3D Viewport have a **Bevy Components** submenu with these tools and Export Again, and F3 finds them too.
 
 ## Viewport previews
 
@@ -59,4 +59,4 @@ The viewport draws the faces of walkable ground that slope less than 45° and th
 - **oxidized_navigation** reads colliders that have its `NavMeshAffector`, so insert one on each entity with a `Collider` and a navigation tag.
 - **bevy_landmass** uses a navmesh from one of these, and its type index costs can come from `NavigationWalkable::cost`.
 
-See the [importer README](../importer/README.md) for exactly what each component becomes in Bevy.
+See the [importer README](../egret_bevy/README.md) for exactly what each component becomes in Bevy.

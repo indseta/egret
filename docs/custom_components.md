@@ -7,13 +7,13 @@ A **Custom Component** carries any of your game's components as a Rust type path
 Add `BlenderSchemaPlugin` with your crate's name while you develop:
 
 ```rust
-use bevy_components_importer::BlenderSchemaPlugin;
+use egret::BlenderSchemaPlugin;
 
 #[cfg(debug_assertions)]
 app.add_plugins(BlenderSchemaPlugin::new(&["my_game"]));
 ```
 
-Each run writes `bevy_components_schema.json` next to your `Cargo.toml`. It lists every component in those crates that derives `Reflect` with `#[reflect(Component)]`, with its fields and the defaults from `#[reflect(Default)]`. Blender finds the file in the [game project](play.md) folder or the folders above the .blend file, or set its path in the add-on preferences.
+Each run writes `egret_schema.json` next to your `Cargo.toml`. It lists every component in those crates that derives `Reflect` with `#[reflect(Component)]`, with its fields and the defaults from `#[reflect(Default)]`. Blender finds the file in the [game project](play.md) folder or the folders above the .blend file, or set its path in the add-on preferences.
 
 Your components then show under **Add Component**, in a menu named after your crate, with typed fields. Components already added as JSON switch to them and keep their values. When the components change, run the game again. Blender picks up the new file on its own, and **Properties > Scene > Bevy Custom Components** has a button to read it right away. Fields Blender cannot edit, such as a `Timer`, show as **Game default** and are left out, so the game needs `#[reflect(Default)]` to fill them in.
 

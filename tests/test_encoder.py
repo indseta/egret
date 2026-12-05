@@ -13,7 +13,7 @@ from unittest import mock
 
 import numpy
 
-ROOT = pathlib.Path(__file__).resolve().parents[1] / "addon"
+ROOT = pathlib.Path(__file__).resolve().parents[1] / "egret_blender"
 spec = importlib.util.spec_from_file_location("bevy_compression", ROOT / "compression.py")
 compression = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(compression)
@@ -416,7 +416,7 @@ class TestCache(unittest.TestCase):
         encoder.prune_cache(self.cache / "missing")
 
 
-@unittest.skipUnless(os.environ.get("BEVY_COMPONENTS_REQUIRE_KTX") or encoder.find_encoder(), "KTX-Software is not installed")
+@unittest.skipUnless(os.environ.get("EGRET_REQUIRE_KTX") or encoder.find_encoder(), "KTX-Software is not installed")
 class TestCoverageEncoding(unittest.TestCase):
     def test_encoded_levels_keep_their_coverage(self):
         path, _version = encoder.check_encoder()

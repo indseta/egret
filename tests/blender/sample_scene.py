@@ -11,14 +11,14 @@ import bpy
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / "importer" / "tests" / "assets" / "sample_scene.glb"
-SCHEMA = FIXTURE.parent / "bevy_components_schema.json"
+FIXTURE = ROOT / "egret_bevy" / "tests" / "assets" / "sample_scene.glb"
+SCHEMA = FIXTURE.parent / "egret_schema.json"
 SOUNDS = FIXTURE.parent / "sounds"
 COMPRESSED_FIXTURES = {mode: FIXTURE.with_name(f"sample_scene_{mode.lower()}.glb") for mode in ("ETC1S", "UASTC", "AUTOMATIC")}
 PROP = Path("props") / "windmill.glb"
 LAMP_POST = Path("props") / "lamp_post.glb"
 LANTERN = Path("props") / "lantern.glb"
-REPOSITORY = "bevy_components_test"
+REPOSITORY = "egret_test"
 RAMP_CENTER = (0, 8, 2)
 RAMP_ANGLE = 30
 PROBE_ASSETS = ROOT / "tests" / "blender" / "assets"
@@ -56,8 +56,8 @@ from scripts.build_addon import build
 def install_addon():
     repositories = bpy.context.preferences.extensions.repos
     if REPOSITORY not in repositories:
-        bpy.ops.preferences.extension_repo_add(name=REPOSITORY, type="LOCAL", custom_directory=tempfile.mkdtemp(prefix="bevy_components_"), use_custom_directory=True)
-    module = f"bl_ext.{repositories[REPOSITORY].module}.bevy_components"
+        bpy.ops.preferences.extension_repo_add(name=REPOSITORY, type="LOCAL", custom_directory=tempfile.mkdtemp(prefix="egret_"), use_custom_directory=True)
+    module = f"bl_ext.{repositories[REPOSITORY].module}.egret"
     if module not in bpy.context.preferences.addons:
         bpy.ops.extensions.package_install_files(filepath=str(build()), repo=repositories[REPOSITORY].module, enable_on_install=True)
     if module not in bpy.context.preferences.addons:
@@ -69,7 +69,7 @@ def uninstall_addon():
     repositories = bpy.context.preferences.extensions.repos
     if REPOSITORY not in repositories:
         return
-    module = f"bl_ext.{repositories[REPOSITORY].module}.bevy_components"
+    module = f"bl_ext.{repositories[REPOSITORY].module}.egret"
     if module in bpy.context.preferences.addons:
         bpy.ops.preferences.addon_disable(module=module)
     bpy.ops.preferences.extension_repo_remove(index=list(repositories).index(repositories[REPOSITORY]), remove_files=True)
@@ -156,7 +156,7 @@ def add_instance(name, collection, location, angle=0):
 
 def add_component(obj, kind, type_path="", **values):
     select(obj)
-    if "FINISHED" not in bpy.ops.bevy_components.add(component_type=kind, type_path=type_path):
+    if "FINISHED" not in bpy.ops.egret.add(component_type=kind, type_path=type_path):
         raise RuntimeError(f"Could not add {kind} to {obj.name}")
     item = obj.bevy_component_data.components[-1]
     for name, value in values.items():
@@ -165,12 +165,12 @@ def add_component(obj, kind, type_path="", **values):
 
 
 def define_component(type_path, *fields):
-    bpy.ops.bevy_components.definition_add()
+    bpy.ops.egret.definition_add()
     library = bpy.context.scene.bevy_component_definitions
     definition = library.definitions[library.active_index]
     definition.name = type_path
     for name, kind, default in fields:
-        bpy.ops.bevy_components.field_add()
+        bpy.ops.egret.field_add()
         field = definition.fields[definition.active_field]
         field.name = name
         field.field_type = kind
@@ -321,7 +321,7 @@ def add_textured_materials(crate, crate_copy, ground, ball, pillar, rock, lamp):
 
 def fit_collider(obj):
     select(obj)
-    result = bpy.ops.bevy_components.fit_collider(index=len(obj.bevy_component_data.components) - 1)
+    result = bpy.ops.egret.fit_collider(index=len(obj.bevy_component_data.components) - 1)
     if "FINISHED" not in result:
         raise RuntimeError(f"Fit to Mesh failed on {obj.name}: {result}")
 
@@ -377,7 +377,7 @@ def _lightmap_texel(x, y):
 
 def make_probe_textures(ktx):
     PROBE_ASSETS.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="bevy_components_") as directory:
+    with tempfile.TemporaryDirectory(prefix="egret_") as directory:
         faces = []
         for index, color in enumerate(CUBEMAP_FACES):
             faces.append(Path(directory) / f"face_{index}.raw")
@@ -401,7 +401,7 @@ def layers(*numbers):
 def pick_sound(obj, path):
     select(obj)
     index = next(index for index, item in enumerate(obj.bevy_component_data.components) if item.component_type == "AUDIO_PLAYER")
-    return bpy.ops.bevy_components.pick_sound(index=index, filepath=str(path))
+    return bpy.ops.egret.pick_sound(index=index, filepath=str(path))
 
 
 def animate(obj, name, path, index, frames):
@@ -434,7 +434,7 @@ def build_windmill():
 def apply_lod_preset(obj, preset):
     select(obj)
     index = next(index for index, item in enumerate(obj.bevy_component_data.components) if item.component_type == "VISIBILITY_RANGE")
-    bpy.ops.bevy_components.lod_preset(index=index, preset=preset)
+    bpy.ops.egret.lod_preset(index=index, preset=preset)
 
 
 def build_sample_scene(directory=FIXTURE.parent):
@@ -448,7 +448,7 @@ def build_sample_scene(directory=FIXTURE.parent):
     add_component(ground, "LIGHTMAP", lightmap_resolution="128", lightmap_bicubic=True, probe_file=str(LIGHTMAP))
     add_component(ground, "NAVIGATION")
     select(ground)
-    bpy.ops.bevy_components.unwrap_lightmap()
+    bpy.ops.egret.unwrap_lightmap()
 
     crate = add_mesh(bpy.ops.mesh.primitive_cube_add, "crate", size=2, location=(3, -2, 1), rotation=(0, 0, math.radians(30)))
     add_component(crate, "COLLIDER", collider_shape="CUBOID", collider_size=(2, 2, 2), collider_friction=0.8, collider_restitution=0.1)
@@ -457,12 +457,12 @@ def build_sample_scene(directory=FIXTURE.parent):
     apply_lod_preset(crate, "MID")
     add_component(crate, "CUSTOM", custom_type="my_game::Removed")
     select(crate)
-    bpy.ops.bevy_components.remove(index=len(crate.bevy_component_data.components) - 1)
+    bpy.ops.egret.remove(index=len(crate.bevy_component_data.components) - 1)
     add_component(crate, "NAVIGATION", navigation_kind="OBSTACLE")
 
     crate_copy = add_mesh(bpy.ops.mesh.primitive_cube_add, "crate_copy", size=2, location=(6, -2, 1))
     select(crate, crate_copy)
-    bpy.ops.bevy_components.copy_to_selected()
+    bpy.ops.egret.copy_to_selected()
 
     ball = add_mesh(bpy.ops.mesh.primitive_uv_sphere_add, "ball", radius=0.5, segments=16, ring_count=8, location=(-3, 0, 0.5))
     add_component(ball, "COLLIDER", collider_shape="SPHERE", collider_radius=0.5)

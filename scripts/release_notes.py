@@ -3,7 +3,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-REPOSITORY = "https://github.com/indseta/bevy_components"
+REPOSITORY = "https://github.com/indseta/egret"
 
 
 def section(changelog, version):
@@ -22,8 +22,8 @@ def section(changelog, version):
 
 def notes(version, changelog):
     name = version.replace(".", "_")
-    download = f"Download bevy_components_{name}.zip for the Blender addon and bevy_components_importer_{name}.zip for the Rust importer. See the README for installation."
-    changes = re.sub(r"\]\((?!https?://|#)([^)]+)\)", rf"]({REPOSITORY}/blob/bevy_components_{name}/\1)", section(changelog, version))
+    download = f"Download egret_blender_{name}.zip for the Blender addon. The Bevy importer is the [egret crate](https://crates.io/crates/egret), and egret_bevy_{name}.zip holds its source with the viewer example. See the README for installation."
+    changes = re.sub(r"\]\((?!https?://|#)([^)]+)\)", rf"]({REPOSITORY}/blob/egret_{name}/\1)", section(changelog, version))
     return f"{download}\n\n{changes}\n" if changes else f"{download}\n"
 
 

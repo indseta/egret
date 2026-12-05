@@ -21,7 +21,7 @@ def inspect(path):
     gltf = read_gltf(path)
     count = 0
     for node in gltf.get("nodes", []):
-        raw_components = node.get("extras", {}).get("bevy_components")
+        raw_components = node.get("extras", {}).get("egret", node.get("extras", {}).get("bevy_components"))
         if raw_components is None:
             continue
         parsed = json.loads(raw_components) if isinstance(raw_components, str) else raw_components

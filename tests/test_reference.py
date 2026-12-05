@@ -6,8 +6,8 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-MODULE = ROOT / "addon" / "reference.py"
-WINDMILL = ROOT / "importer" / "tests" / "assets" / "props" / "windmill.glb"
+MODULE = ROOT / "egret_blender" / "reference.py"
+WINDMILL = ROOT / "egret_bevy" / "tests" / "assets" / "props" / "windmill.glb"
 spec = importlib.util.spec_from_file_location("bevy_reference", MODULE)
 reference = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reference)

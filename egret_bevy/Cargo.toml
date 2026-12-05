@@ -1,0 +1,23 @@
+[package]
+name = "egret"
+version = "0.6.0"
+edition = "2024"
+rust-version = "1.97.1"
+description = "Bevy importer for the Egret Blender addon: turns glTF extras into Bevy and Avian components"
+license = "MIT"
+repository = "https://github.com/indseta/egret"
+readme = "README.md"
+keywords = ["bevy", "blender", "gltf", "gamedev", "avian"]
+categories = ["game-development", "rendering::data-formats"]
+include = ["src/**/*.rs", "examples/**/*.rs", "README.md", "LICENSE"]
+
+[dependencies]
+avian3d = { version = "0.8.0", features = ["collider-from-mesh"] }
+basisu = "0.1.0"
+bevy = "0.20.1"
+ktx2 = "0.5.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+
+[dev-dependencies]
+bevy = { version = "0.20.1", features = ["file_watcher", "free_camera"] }
