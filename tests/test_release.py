@@ -8,6 +8,7 @@ spec = importlib.util.spec_from_file_location("egret_release_notes", ROOT / "scr
 release_notes = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release_notes)
 
+ADDON_TAGS = {"3D View", "Add Curve", "Add Mesh", "Animation", "Bake", "Camera", "Compositing", "Development", "Game Engine", "Geometry Nodes", "Grease Pencil", "Import-Export", "Lighting", "Material", "Modeling", "Mesh", "Node", "Object", "Paint", "Pipeline", "Physics", "Render", "Rigging", "Scene", "Sculpt", "Sequencer", "System", "Text Editor", "Tracking", "User Interface", "UV"}
 CHANGELOG = "# Changelog\n\n## 0.5.0 (2026-10-24)\n\n### Added\n\n- Play\n\n## 0.4.0 (2026-10-23)\n\n- Lightmaps\n"
 
 
@@ -21,6 +22,14 @@ class TestLicenses(unittest.TestCase):
         cargo = tomllib.loads((ROOT / "egret_bevy" / "Cargo.toml").read_text(encoding="utf-8"))
         self.assertEqual(cargo["package"]["license"], "MIT")
         self.assertTrue((ROOT / "egret_bevy" / "LICENSE").read_text(encoding="utf-8").startswith("MIT License\n"))
+
+
+class TestManifest(unittest.TestCase):
+    def test_manifest_passes_the_extensions_platform_checks(self):
+        manifest = tomllib.loads((ROOT / "egret_blender" / "blender_manifest.toml").read_text(encoding="utf-8"))
+        texts = [manifest["tagline"], *manifest.get("permissions", {}).values()]
+        self.assertTrue(all(0 < len(text) <= 64 and text[-1].isalnum() for text in texts), texts)
+        self.assertLessEqual(set(manifest["tags"]), ADDON_TAGS)
 
 
 class TestCrate(unittest.TestCase):

@@ -6,10 +6,10 @@ tagline = "Add Bevy components to objects and export them as GLB files"
 maintainer = "Ask Indset"
 type = "add-on"
 website = "https://github.com/indseta/egret"
-tags = ["Import-Export", "Object"]
+tags = ["Game Engine", "Import-Export", "Physics"]
 blender_version_min = "4.2.0"
 license = ["SPDX:GPL-3.0-or-later"]
 copyright = ["2026 Ask Indset"]
 
 [permissions]
-files = "Export scenes, run the KTX-Software texture encoder and run your game from Play"
+files = "Write exports, run KTX-Software and run your game from Play"
