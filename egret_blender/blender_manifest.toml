@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "egret"
-version = "0.6.0"
+version = "0.6.1"
 name = "Egret"
 tagline = "Add Bevy components to objects and export them as GLB files"
 maintainer = "Ask Indset"

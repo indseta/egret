@@ -59,7 +59,7 @@ jobs:
                   python -m compileall -q egret_blender scripts tests
                   python -m unittest discover -s tests -v
 
-            - name: Package Blender extension
+            - name: Package Blender extension, full and platform editions
               run: python scripts/build_addon.py
 
             - name: Run Blender 4.2 tests
@@ -68,6 +68,7 @@ jobs:
               run: |
                   pip install bpy==4.2.23
                   python tests/blender/run.py -v
+                  EGRET_EDITION=platform python tests/blender/run.py -v
 
             - uses: actions/setup-python@v5
               with:
@@ -79,6 +80,7 @@ jobs:
               run: |
                   pip install bpy==5.2.3
                   python tests/blender/run.py -v
+                  EGRET_EDITION=platform python tests/blender/run.py -v
 
             - uses: dtolnay/rust-toolchain@stable
 
@@ -125,4 +127,4 @@ jobs:
                   fi
                   git archive --format=zip --prefix="egret_bevy/" -o "dist/egret_bevy_${version//./_}.zip" HEAD:egret_bevy . ':!tests'
                   python3 scripts/release_notes.py "$version" > "$RUNNER_TEMP/release_notes.md"
-                  gh release create "$tag" "dist/egret_blender_${version//./_}.zip" "dist/egret_bevy_${version//./_}.zip" --target "$GITHUB_SHA" --title "Egret $version" --notes-file "$RUNNER_TEMP/release_notes.md"
+                  gh release create "$tag" "dist/egret_blender_${version//./_}.zip" "dist/egret_blender_platform_${version//./_}.zip" "dist/egret_bevy_${version//./_}.zip" --target "$GITHUB_SHA" --title "Egret $version" --notes-file "$RUNNER_TEMP/release_notes.md"

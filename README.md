@@ -6,7 +6,12 @@ Requires Blender 4.2+, Bevy 0.20.1 and Avian 0.8.
 
 ## Install the addon
 
-1. Download `egret_blender_<version>.zip` from the [latest release](https://github.com/indseta/egret/releases/latest).
+The addon comes in two builds with the same components, previews and export:
+
+- `egret_blender_<version>.zip` also has [texture compression](docs/texture_compression.md), which runs KTX-Software, and [Play](docs/play.md), which runs your game.
+- `egret_blender_platform_<version>.zip` is the build for [Blender Extensions](https://extensions.blender.org), which leaves those two out, since extensions there may not run other programs.
+
+1. Download one of them from the [latest release](https://github.com/indseta/egret/releases/latest).
 2. In Blender, open **Edit > Preferences > Get Extensions**, then **Install from Disk...** and pick the ZIP.
 3. Enable **Egret** if it isn't enabled already.
 4. Find it under **Properties > Object > Components**, **3D Viewport > N > Egret** or **3D Viewport > Object > Egret**.
@@ -52,7 +57,7 @@ Egret's warnings start with the Blender object's name, such as `crate: Invalid m
 
 1. Select an object, press **Add Component** and pick a component, or start typing to search.
 2. Export the scene with **File > Export > Bevy glTF (.glb)**, Blender's glTF export with the Bevy settings added. After that, **Export Again** writes the same file with the same settings, without the file dialog. To export a single prop, tick **Include > Limit to > Selected Objects**.
-3. Put the GLB in your game's `assets/` folder and load it as above. Or set your game's folder as the **Game Project** and press **Play** in **3D Viewport > N > Egret** to export and run the game in one click.
+3. Put the GLB in your game's `assets/` folder and load it as above. With your game's folder as the **Game Project** in **3D Viewport > N > Egret > Export**, exports start in its `assets` folder, and in the full build **Play** exports and runs the game in one click.
 
 Turn on **Export on Save** and enable Bevy's `file_watcher` feature, and the running game reloads the scene every time you save the .blend file.
 

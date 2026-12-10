@@ -22,7 +22,7 @@ def section(changelog, version):
 
 def notes(version, changelog):
     name = version.replace(".", "_")
-    download = f"Download egret_blender_{name}.zip for the Blender addon. The Bevy importer is the [egret crate](https://crates.io/crates/egret), and egret_bevy_{name}.zip holds its source with the viewer example. See the README for installation."
+    download = f"Download egret_blender_{name}.zip for the Blender addon. egret_blender_platform_{name}.zip is the build for extensions.blender.org, without texture compression and Play. The Bevy importer is the [egret crate](https://crates.io/crates/egret), and egret_bevy_{name}.zip holds its source with the viewer example. See the README for installation."
     changes = re.sub(r"\]\((?!https?://|#)([^)]+)\)", rf"]({REPOSITORY}/blob/egret_{name}/\1)", section(changelog, version))
     return f"{download}\n\n{changes}\n" if changes else f"{download}\n"
 

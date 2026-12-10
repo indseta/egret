@@ -1,7 +1,7 @@
 bl_info = {
     "name": "Egret",
     "author": "Ask Indset",
-    "version": (0, 6, 0),
+    "version": (0, 6, 1),
     "blender": (4, 2, 0),
     "location": "Properties > Object > Components, Properties > Scene > Bevy Custom Components, Properties > Collection > Bevy Prefab, Properties > World > Bevy Sky and Bevy Ambient Light, 3D Viewport > Sidebar > Egret, 3D Viewport > Object > Egret, 3D Viewport > Overlays",
     "description": "Add Bevy components to objects, preview them in the viewport and export them as GLB files",

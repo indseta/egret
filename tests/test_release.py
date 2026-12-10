@@ -87,7 +87,7 @@ class TestCrate(unittest.TestCase):
 class TestReleaseNotes(unittest.TestCase):
     def test_notes_hold_the_version_section(self):
         notes = release_notes.notes("0.5.0", CHANGELOG)
-        self.assertTrue(notes.startswith("Download egret_blender_0_5_0.zip for the Blender addon. The Bevy importer is the [egret crate](https://crates.io/crates/egret), and egret_bevy_0_5_0.zip"))
+        self.assertTrue(notes.startswith("Download egret_blender_0_5_0.zip for the Blender addon. egret_blender_platform_0_5_0.zip is the build for extensions.blender.org, without texture compression and Play. The Bevy importer is the [egret crate](https://crates.io/crates/egret), and egret_bevy_0_5_0.zip"))
         self.assertIn("### Added\n\n- Play", notes)
         self.assertNotIn("Lightmaps", notes)
 
@@ -101,7 +101,7 @@ class TestReleaseNotes(unittest.TestCase):
         self.assertIn("[Bevy](https://bevy.org) and [below](#upgrading)", notes)
 
     def test_version_without_section_gets_download_line(self):
-        self.assertEqual(release_notes.notes("0.4.1", CHANGELOG), "Download egret_blender_0_4_1.zip for the Blender addon. The Bevy importer is the [egret crate](https://crates.io/crates/egret), and egret_bevy_0_4_1.zip holds its source with the viewer example. See the README for installation.\n")
+        self.assertEqual(release_notes.notes("0.4.1", CHANGELOG), "Download egret_blender_0_4_1.zip for the Blender addon. egret_blender_platform_0_4_1.zip is the build for extensions.blender.org, without texture compression and Play. The Bevy importer is the [egret crate](https://crates.io/crates/egret), and egret_bevy_0_4_1.zip holds its source with the viewer example. See the README for installation.\n")
 
 
 if __name__ == "__main__":
