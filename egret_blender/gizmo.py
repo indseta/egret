@@ -2,7 +2,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 from .metadata import PRIMITIVE_SHAPES, light_of, light_range
-from .system import component_of, components_for, object_components, panel_expanded, redraw_viewports, touch_object
+from .system import component_of, components_for, object_components, redraw_viewports, touch_object
 
 VOLUME_TYPES = {"FOG_VOLUME", "REFLECTION_PROBE", "IRRADIANCE_VOLUME"}
 VOLUME_NAMES = {
@@ -90,7 +90,7 @@ def stop_drag_tracking():
 
 def _handles_shown(context):
     obj = context.object
-    if not obj or obj.library or obj.mode != "OBJECT" or not obj.select_get() or not context.scene or not panel_expanded():
+    if not obj or obj.library or obj.mode != "OBJECT" or not obj.select_get() or not context.scene:
         return None
     if not hasattr(context.scene, "bevy_component_previews"):
         return None

@@ -32,15 +32,6 @@ class PlayError(Exception):
     pass
 
 
-def check_game_folder(folder):
-    path = Path(folder)
-    if not path.is_dir():
-        raise PlayError(f"The game project folder {path} does not exist")
-    if not (path / "Cargo.toml").is_file():
-        raise PlayError(f"{path} has no Cargo.toml, pick the folder of your game's Cargo project")
-    return path
-
-
 def check_viewer_folder(folder):
     path = Path(folder)
     if not (path / VIEWER_EXAMPLE).is_file() or not (path / "Cargo.toml").is_file():

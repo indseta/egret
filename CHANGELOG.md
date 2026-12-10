@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.1 (2026-12-10)
+
+### Added
+
+- A second addon build, `egret_blender_platform_<version>.zip`, for [Blender Extensions](https://extensions.blender.org). It leaves out [texture compression](docs/texture_compression.md) and [Play](docs/play.md), since extensions there may not run other programs such as KTX-Software or your game. `egret_blender_<version>.zip` keeps both.
+- `EgretPlugin` builds mipmaps for PNG and JPEG textures while it loads a `.glb` file, since Bevy loads them without. Color textures are averaged in linear light, normal maps stay unit length, and alpha clipped textures keep their coverage. See [Mipmaps without compression](docs/texture_compression.md#mipmaps-without-compression).
+
+### Changed
+
+- The **Game Project** folder of a .blend file moved from the Play panel to **3D Viewport > N > Egret > Export**, since exports, file pickers and game components use it too. In the add-on preferences it sits at the top, with **Texture Compression** and **Play** in panels of their own.
+- Bake Lighting reads the background Blender's progress from a log file on a timer instead of a thread, and the background Blender imports the installed add-on by its package name.
+- The 3D Viewport previews follow the **Components** toggle in the Overlays popover and Blender's own Overlays toggle, and no longer hide while the Components panel in Properties is collapsed.
+- The game's `egret_schema.json` is read the first time it is needed and again when another .blend file opens, instead of from a handler when a file loads. Saving no longer goes over every object to remove settings of older exports, since exports already leave them out.
+
 ## 0.6.0 (2026-12-05)
 
 ### Changed

@@ -9,21 +9,26 @@ from bpy.props import BoolProperty, EnumProperty, IntProperty, StringProperty
 from bpy_extras.io_utils import ExportHelper
 
 from .bake import BackgroundBake, bake_command, bake_hidden, bake_jobs, bake_summary, baked_sky, lighting_jobs, sky_job, unwrap_lightmap
-from .export import EXPORT_LABEL, PROGRESS_INTERVAL, ExportCancelled, ExportError, SceneExport, again, blend_relative, cancel_exports, export_path, exports_world, finish_export, glb_file, recall, remember, remembered, running_export, scene_issues, start_export
+from .export import EXPORT_LABEL, PROGRESS_INTERVAL, ExportError, SceneExport, again, blend_relative, export_path, exports_world, glb_file, recall, remember, remembered, scene_issues, start_export
 from .files import snake_case
 from .fingerprint import bake_record
 from .geometry import fit_shape
 from .gltf import LIMITS, ExportGLTF2_Base, changed
 from .metadata import PRIMITIVE_SHAPES, infer_fields
-from .play import VIEWER_COMMAND, VIEW_VARIABLE, GameProcess, PlayError, game_command
 from .prefab import find_collection
-from .preferences import draw_encoder_status
 from .probe import FILE_KINDS
-from .project import game_assets, game_folder, play_target
+from .project import game_assets, game_folder
 from .property import AUDIO_FORMATS, COMPONENT_FILTERS, COMPONENT_LABELS, COMPONENT_TYPES, EVENTS_KEY, LAYER_COUNT, ExportOptions
 from .schema import short_name
-from .system import OLDER_GLTF_SETTINGS, TEXT_COMPONENT, TEXT_OBJECT, accepts, apply_definitions, apply_game_types, asset_path, children_map, clipboard_text, component_of, component_text, copy_component, copy_to_object, custom_components, default_clip, export_options, exported_objects, field_slot, file_path, find_definition, game_schema, game_types, linked_component, mesh_points, new_identifier, paste_components, preset_file, read_components, redraw_properties, redraw_status_bars, redraw_viewports, reset_fields, scene_definition, sky_lights_scene, touch_object, unlink_component, viewport_view, write_component_text, write_field
+from .system import OLDER_GLTF_SETTINGS, TEXT_COMPONENT, TEXT_OBJECT, accepts, apply_definitions, apply_game_types, asset_path, children_map, clipboard_text, component_of, component_text, copy_component, copy_to_object, custom_components, default_clip, export_options, exported_objects, field_slot, file_path, find_definition, game_schema, game_types, linked_component, mesh_points, new_identifier, paste_components, preset_file, read_components, redraw_properties, redraw_status_bars, redraw_viewports, reset_fields, scene_definition, sky_lights_scene, touch_object, unlink_component, write_component_text, write_field
 from .validation import body_kind, check_objects, check_scene, count, describe, draw_issues, draw_message, issue_row, issue_summary
+# >>> full edition
+from .export import ExportCancelled, cancel_exports, finish_export, running_export
+from .play import VIEWER_COMMAND, VIEW_VARIABLE, GameProcess, PlayError, game_command
+from .preferences import draw_encoder_status
+from .project import play_target
+from .system import viewport_view
+# <<< full edition
 
 ACCEPTED_OBJECTS = {
     "LIGHT": "light",
@@ -38,15 +43,18 @@ PICKED_FILES = {
     "scene_file": "*.glb;*.gltf",
     "probe_file": "*.ktx2",
 }
-OUTPUT_TEXT = "Bevy Game Output"
 
 _bakes = {}
+# >>> full edition
+OUTPUT_TEXT = "Bevy Game Output"
 _games = {}
 _played = {}
+# <<< full edition
 
 
 def running_bake():
     return next(iter(_bakes), None)
+# >>> full edition
 
 
 def running_game():
@@ -64,6 +72,7 @@ def stop_games():
         if timer is not None:
             bpy.context.window_manager.event_timer_remove(timer)
     _games.clear()
+# <<< full edition
 
 
 def stop_bakes():
@@ -1013,6 +1022,7 @@ class BEVY_OT_validate(bpy.types.Operator):
             return {"CANCELLED"}
         self.report({"WARNING"}, f"{count(len(issues), 'warning')}: {describe(issues[0])}")
         return {"FINISHED"}
+# >>> full edition
 
 
 class BEVY_OT_cancel_export(bpy.types.Operator):
@@ -1028,10 +1038,12 @@ class BEVY_OT_cancel_export(bpy.types.Operator):
         cancel_exports()
         redraw_status_bars()
         return {"FINISHED"}
+# <<< full edition
 
 
 def _export_key(operator):
     return (operator.filepath, operator.collection, operator.export_animations, operator.export_apply, *(getattr(operator, name) for name in LIMITS))
+# >>> full edition
 
 
 def _draw_compression(operator, layout, context):
@@ -1049,6 +1061,7 @@ def _draw_compression(operator, layout, context):
             column.prop(operator, "uastc_zstd", text="Supercompression")
         if operator.texture_compression != "DISABLED":
             draw_encoder_status(body, context)
+# <<< full edition
 
 
 def _draw_checks(operator, layout, context, key, find):
@@ -1078,7 +1091,9 @@ def _draw_bevy(operator, layout, context):
     if body:
         if collection is None:
             body.prop(operator, "export_on_save")
+        # >>> full edition
         _draw_compression(operator, body, context)
+        # <<< full edition
         _draw_checks(operator, body, context, (*_export_key(operator), collection), lambda: scene_issues(operator, _exported_objects(operator, context, collection), export_path(operator.filepath), world=exports_world(operator, collection)))
 
 
@@ -1119,7 +1134,7 @@ def _report_all(operator, messages):
 class BEVY_OT_export_gltf(bpy.types.Operator, ExportGLTF2_Base, ExportHelper, ExportOptions):
     bl_idname = "export_scene.bevy_gltf"
     bl_label = "Export Bevy glTF"
-    bl_description = "Export the scene as a GLB with the options of Blender's glTF export, plus the objects' Bevy components, the prefabs it uses and compressed textures"
+    bl_description = "Export the scene as a GLB with the options of Blender's glTF export, plus the objects' Bevy components and the prefabs it uses"
 
     filename_ext = ".glb"
     filter_glob: StringProperty(default="*.glb", options={"HIDDEN"})
@@ -1129,7 +1144,7 @@ class BEVY_OT_export_gltf(bpy.types.Operator, ExportGLTF2_Base, ExportHelper, Ex
     export_lights: changed("export_lights", default=True)
     export_anim_slide_to_zero: changed("export_anim_slide_to_zero", default=True)
     use_active_scene: changed("use_active_scene", default=True)
-    will_save_settings: changed("will_save_settings", description="Remember the file and these settings, so this dialog opens with them and Export Again, Export on Save and Play write the same file. Leave it off for a one-off export", default=True, options={"SKIP_SAVE"})
+    will_save_settings: changed("will_save_settings", description="Remember the file and these settings, so this dialog opens with them and Export Again and Export on Save write the same file. Leave it off for a one-off export", default=True, options={"SKIP_SAVE"})
     again: BoolProperty(name="Export Again", description="Export to the file the last export wrote, with the settings it used, without the file dialog", default=False, options={"HIDDEN", "SKIP_SAVE"})
 
     _interactive = False
@@ -1141,9 +1156,11 @@ class BEVY_OT_export_gltf(bpy.types.Operator, ExportGLTF2_Base, ExportHelper, Ex
         if "io_scene_gltf2" not in context.preferences.addons:
             cls.poll_message_set("Enable Blender's glTF 2.0 add-on to export")
             return False
+        # >>> full edition
         if running_export() is not None:
             cls.poll_message_set("A Bevy glTF export is still compressing textures")
             return False
+        # <<< full edition
         return context.scene is not None
 
     @classmethod
@@ -1196,10 +1213,13 @@ class BEVY_OT_export_gltf(bpy.types.Operator, ExportGLTF2_Base, ExportHelper, Ex
             messages = start_export(self._job, context, self._interactive)
         except ExportError as error:
             return self._failed(error)
+        # >>> full edition
         if messages is None:
             context.window_manager.modal_handler_add(self)
             return {"RUNNING_MODAL"}
+        # <<< full edition
         return self._finish(messages)
+    # >>> full edition
 
     def modal(self, context, event):
         task = self._job.task
@@ -1229,6 +1249,7 @@ class BEVY_OT_export_gltf(bpy.types.Operator, ExportGLTF2_Base, ExportHelper, Ex
         except ExportError:
             pass
         self._job.release()
+    # <<< full edition
 
     def _failed(self, error):
         self._job.release()
@@ -1248,9 +1269,11 @@ class BEVY_OT_export_all_scenes(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
+        # >>> full edition
         if running_export() is not None:
             cls.poll_message_set("A Bevy glTF export is still compressing textures")
             return False
+        # <<< full edition
         if context.window is None:
             cls.poll_message_set("Exporting every scene needs a Blender window")
             return False
@@ -1573,6 +1596,7 @@ class BEVY_OT_bake_lighting(bpy.types.Operator):
             except RuntimeError as error:
                 self.report({"WARNING"}, f"Baked {bake_summary(stored)}, but could not export again: {str(error).removeprefix('Error: ').strip()}")
         return {"FINISHED"}
+# >>> full edition
 
 
 class BEVY_OT_stop_game(bpy.types.Operator):
@@ -1761,3 +1785,4 @@ class BEVY_OT_play(bpy.types.Operator):
         if self._timer is not None:
             context.window_manager.event_timer_remove(self._timer)
             self._timer = None
+# <<< full edition

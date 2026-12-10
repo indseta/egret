@@ -54,6 +54,7 @@ The [viewer example](https://github.com/indseta/egret/blob/main/egret_bevy/examp
 - **Reflection Probe**: a child `LightProbe` scaled to the box, with a `GeneratedEnvironmentMapLight` from the cubemap embedded in the GLB once it has loaded, and `ParallaxCorrection::None` when Parallax Correction is off. The embedded textures are listed in `GltfTextures` on the object.
 - **Irradiance Volume**: a child `LightProbe` scaled to the box, with an `IrradianceVolume` from the 3D texture embedded in the GLB. It also lights meshes that have lightmaps.
 - **Compressed textures**: KTX2 textures from the exporter's Texture Compression option are converted at load time to ASTC, BC7, ETC2 or RGBA, whichever the GPU supports, without changing how you load the scene.
+- **Mipmaps**: PNG and JPEG textures in `.glb` files get every mip level while they load, since Bevy loads them without, so distant textures don't shimmer.
 - **Play**: `blender_view()` reads the 3D Viewport's view that Play passes in `EGRET_VIEW`, as a `Transform` on Bevy's axes, so the game can start its camera there.
 
 ## License

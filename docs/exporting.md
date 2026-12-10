@@ -1,6 +1,6 @@
 # Exporting
 
-**File > Export > Bevy glTF (.glb)** writes a level, a prop or anything else you would export as glTF to one GLB file, with each object's components in its glTF extras. It is Blender's own glTF export, with the same dialog and options such as **Include > Limit to > Selected Objects**, plus a **Bevy** panel with **Export on Save**, **Texture Compression** and the [checks](#checks). It always writes the Bevy components, also with **Include > Data > Custom Properties** off. The same export sits in the dropdown next to **Add Component** and in **3D Viewport > N > Egret > Export**, and it can be a collection's exporter under **Properties > Collection > Exporters**. To make the GLB smaller, see [texture compression](texture_compression.md).
+**File > Export > Bevy glTF (.glb)** writes a level, a prop or anything else you would export as glTF to one GLB file, with each object's components in its glTF extras. It is Blender's own glTF export, with the same dialog and options such as **Include > Limit to > Selected Objects**, plus a **Bevy** panel with **Export on Save**, **Texture Compression** (full build only) and the [checks](#checks). It always writes the Bevy components, also with **Include > Data > Custom Properties** off. The same export sits in the dropdown next to **Add Component** and in **3D Viewport > N > Egret > Export**, and it can be a collection's exporter under **Properties > Collection > Exporters**. To make the GLB smaller, see [texture compression](texture_compression.md).
 
 Blender's plain **glTF 2.0** export writes the components only when **Include > Custom Properties** is ticked, and leaves out prefabs, texture compression and the checks.
 
@@ -35,6 +35,8 @@ blender -b level.blend --addons bl_ext.user_default.egret --python-expr "import 
 ```
 
 `user_default` is the repository the add-on was installed into. With more than one scene in the file, **Export All Scenes (.glb)** exports every scene that was exported before to its own GLB, with that scene's settings.
+
+**3D Viewport > N > Egret > Export** also sets the **Game Project** of this .blend file, the folder with your game's `Cargo.toml`. Leave it empty to use the one in the add-on preferences. The GLB export then starts in its `assets/levels` folder, the file pickers start in `assets`, and the checks warn about files outside `assets`.
 
 ## Hot reload
 

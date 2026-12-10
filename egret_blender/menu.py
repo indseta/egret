@@ -1,10 +1,14 @@
 import bpy
 
-from .export import EXPORT_LABEL, remembered, running_export
-from .operator import BEVY_OT_add_component, BEVY_OT_apply_preset, BEVY_OT_apply_text, BEVY_OT_bake_lighting, BEVY_OT_cancel_bake, BEVY_OT_cancel_export, BEVY_OT_copy_component, BEVY_OT_copy_component_to_selected, BEVY_OT_copy_components, BEVY_OT_copy_to_selected, BEVY_OT_define_fields, BEVY_OT_duplicate_component, BEVY_OT_edit_as_text, BEVY_OT_export_all_scenes, BEVY_OT_export_gltf, BEVY_OT_move_component, BEVY_OT_paste_components, BEVY_OT_remove_component, BEVY_OT_remove_preset, BEVY_OT_reset_component, BEVY_OT_save_preset, BEVY_OT_select_by_component, BEVY_OT_stop_game, BEVY_OT_validate, running_bake, running_game
+from .export import EXPORT_LABEL, remembered
+from .operator import BEVY_OT_add_component, BEVY_OT_apply_preset, BEVY_OT_apply_text, BEVY_OT_bake_lighting, BEVY_OT_cancel_bake, BEVY_OT_copy_component, BEVY_OT_copy_component_to_selected, BEVY_OT_copy_components, BEVY_OT_copy_to_selected, BEVY_OT_define_fields, BEVY_OT_duplicate_component, BEVY_OT_edit_as_text, BEVY_OT_export_all_scenes, BEVY_OT_export_gltf, BEVY_OT_move_component, BEVY_OT_paste_components, BEVY_OT_remove_component, BEVY_OT_remove_preset, BEVY_OT_reset_component, BEVY_OT_save_preset, BEVY_OT_select_by_component, BEVY_OT_validate, running_bake
 from .property import COMPONENT_LABELS, COMPONENT_TYPES
 from .schema import short_name
 from .system import TEXT_COMPONENT, accepts, component_index, game_types, preset_folder, presets, scene_definition
+# >>> full edition
+from .export import running_export
+from .operator import BEVY_OT_cancel_export, BEVY_OT_stop_game, running_game
+# <<< full edition
 
 
 def _draw_add_items(layout, obj, kinds):
@@ -272,6 +276,7 @@ def draw_export_all(layout):
 def export_menu(self, context):
     self.layout.operator(BEVY_OT_export_gltf.bl_idname, text=EXPORT_LABEL)
     draw_export_again(self.layout, context.scene)
+# >>> full edition
 
 
 def export_status(self, context):
@@ -282,6 +287,7 @@ def export_status(self, context):
     row.ui_units_x = 12
     row.progress(factor=task.done / max(task.total, 1), type="BAR", text=f"Compressing textures {task.done}/{task.total}")
     row.operator(BEVY_OT_cancel_export.bl_idname, text="", icon="X", emboss=False)
+# <<< full edition
 
 
 def bake_status(self, context):
@@ -292,6 +298,7 @@ def bake_status(self, context):
     row.ui_units_x = 12
     row.progress(factor=(task.done + task.fraction) / max(task.total, 1), type="BAR", text=f"Baking lighting {task.done}/{task.total}")
     row.operator(BEVY_OT_cancel_bake.bl_idname, text="", icon="X", emboss=False)
+# >>> full edition
 
 
 def play_status(self, context):
@@ -301,3 +308,4 @@ def play_status(self, context):
     row = self.layout.row(align=True)
     row.label(text=f"Building {task.name}" if task.building else f"{task.name} running", icon="PLAY")
     row.operator(BEVY_OT_stop_game.bl_idname, text="", icon="X", emboss=False)
+# <<< full edition

@@ -152,6 +152,25 @@ fn compressed_scenes_load_from_the_ordinary_scene_path() {
 }
 
 #[test]
+fn plain_textures_load_with_mipmaps() {
+    let mut app = load(SCENE, None);
+    let images = images(app.world_mut());
+    assert_eq!(images.len(), 14);
+    for (key, image) in &images {
+        let size = image.size();
+        assert_eq!(image.texture_descriptor.mip_level_count, size.x.max(size.y).ilog2() + 1, "{key}");
+        assert_eq!(image.texture_descriptor.format, if srgb(key) { TextureFormat::Rgba8UnormSrgb } else { TextureFormat::Rgba8Unorm }, "{key}");
+        assert_eq!(image.data.as_ref().map(Vec::len), Some(expected_size(image)), "{key}");
+    }
+    let textures = textures(app.world_mut());
+    assert_ne!(textures["crate.crate_wood metallic_roughness"], textures["rock.rock_orm base_color"]);
+    let images = app.world().resource::<Assets<Image>>();
+    let (orm, rock) = (&images.get(&textures["crate.crate_wood metallic_roughness"]).expect("orm").data, &images.get(&textures["rock.rock_orm base_color"]).expect("rock").data);
+    let length = orm.as_ref().map_or(0, |data| data.len().min(64));
+    assert_eq!(orm.as_ref().map(|data| &data[..length]), rock.as_ref().map(|data| &data[..length]), "both read the same image");
+}
+
+#[test]
 fn typed_gltf_handles_load_compressed_scenes() {
     for file in COMPRESSED_SCENES {
         let mut app = SceneApp::default().build();
@@ -225,9 +244,9 @@ fn decoded_textures_match_the_source_images() {
             if source.size() != image.size() {
                 continue;
             }
-            let length = source.data.as_ref().map_or(0, Vec::len);
+            let length = (source.width() * source.height() * 4) as usize;
             let decoded = &image.data.as_ref().expect("decoded texture data")[..length];
-            let quality = psnr(source.data.as_ref().expect("source texture data"), decoded);
+            let quality = psnr(&source.data.as_ref().expect("source texture data")[..length], decoded);
             let minimum = if codec(file, key) == "uastc" { 40.0 } else if NEAREST_TEXTURES.contains(&key.as_str()) { 10.0 } else { 22.0 };
             assert!(quality > minimum, "{file} {key} decoded at {quality:.1} dB");
         }

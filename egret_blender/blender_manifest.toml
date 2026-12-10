@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "egret"
-version = "0.6.0"
+version = "0.6.1"
 name = "Egret"
 tagline = "Add Bevy components to objects and export them as GLB files"
 maintainer = "Ask Indset"
@@ -12,5 +12,5 @@ license = ["SPDX:GPL-3.0-or-later"]
 copyright = ["2026 Ask Indset"]
 
 [permissions]
-files = "Write exports, run KTX-Software and run your game from Play"
+files = "Write exported GLB files, baked lighting and presets"
 clipboard = "Copy and paste components between objects"

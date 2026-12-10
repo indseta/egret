@@ -2,7 +2,22 @@ from pathlib import Path
 
 import bpy
 
-from .play import DEFAULT_COMMAND, VIEWER_COMMAND, PlayError, check_game_folder, check_viewer_folder
+# >>> full edition
+from .play import DEFAULT_COMMAND, VIEWER_COMMAND, PlayError, check_viewer_folder
+# <<< full edition
+
+
+class FolderError(Exception):
+    pass
+
+
+def check_game_folder(folder):
+    path = Path(folder)
+    if not path.is_dir():
+        raise FolderError(f"The game project folder {path} does not exist")
+    if not (path / "Cargo.toml").is_file():
+        raise FolderError(f"{path} has no Cargo.toml, pick the folder of your game's Cargo project")
+    return path
 
 
 def addon_preferences(context):
@@ -33,6 +48,7 @@ def game_folder(context):
 def game_assets(context):
     folder = game_folder(context)
     return folder / "assets" if folder is not None else None
+# >>> full edition
 
 
 def viewer_folder(context):
@@ -45,8 +61,12 @@ def play_target(context):
     if folder is not None:
         preferences = addon_preferences(context)
         command = preferences.run_command.strip() if preferences is not None else ""
-        return check_game_folder(folder), command or DEFAULT_COMMAND
+        try:
+            return check_game_folder(folder), command or DEFAULT_COMMAND
+        except FolderError as error:
+            raise PlayError(str(error)) from error
     viewer = viewer_folder(context)
     if viewer is not None:
         return check_viewer_folder(viewer), VIEWER_COMMAND
     raise PlayError("Set the game project folder, or the importer folder for the viewer, in the add-on preferences")
+# <<< full edition

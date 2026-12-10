@@ -9,7 +9,9 @@ python scripts/build_addon.py
 cargo test --manifest-path egret_bevy/Cargo.toml
 ```
 
-The Blender tests install the built addon into Blender's `bpy` module, build a sample scene and export it. `bpy` only installs on the Python version its Blender ships with (3.11 for 4.2, 3.13 for 5.1 and later):
+`build_addon.py` writes two zips to `dist/`: `egret_blender_<version>.zip`, the full build, and `egret_blender_platform_<version>.zip` for extensions.blender.org. The platform build leaves out `encoder.py`, `play.py` and every line between `# >>> full edition` and `# <<< full edition`, then fails if what is left runs other programs, uses threads or changes `sys.path` or `sys.modules`. Only `bake.py` may start a process, to run Blender itself. Put code that runs KTX-Software or the game between those markers.
+
+The Blender tests install the built addon into Blender's `bpy` module, build a sample scene and export it. `EGRET_EDITION=platform` runs them against the platform build, skipping the texture compression and Play tests. `bpy` only installs on the Python version its Blender ships with (3.11 for 4.2, 3.13 for 5.1 and later):
 
 ```sh
 pip install bpy==4.2.23
@@ -22,8 +24,8 @@ The rendering tests compare compressed and uncompressed scenes on a real GPU and
 
 ## Releases
 
-The addon and importer share one version, kept in `egret_blender/blender_manifest.toml`, `egret_blender/__init__.py` and `egret_bevy/Cargo.toml`, and a test checks they match. When CI passes on `main` and the version has no release yet, it publishes a GitHub release with both downloads, with that version's section of [CHANGELOG.md](../CHANGELOG.md) as its notes.
+The addon and importer share one version, kept in `egret_blender/blender_manifest.toml`, `egret_blender/__init__.py` and `egret_bevy/Cargo.toml`, and a test checks they match. When CI passes on `main` and the version has no release yet, it publishes a GitHub release with both addon builds and the importer source, with that version's section of [CHANGELOG.md](../CHANGELOG.md) as its notes.
 
 The crate is published on crates.io as [egret](https://crates.io/crates/egret). After the GitHub release, run `cargo publish` in `egret_bevy/` with the same version. `cargo package --list` shows the files that go in: the sources, the viewer example, the README and the MIT license, without the tests and their assets.
 
-CI runs one Linux job on pull requests and pushes to `main`: the unit tests, the Blender 4.2 and 5.2 tests with KTX-Software, and the importer and GPU rendering tests. Changes to only Markdown files or `LICENSE` skip it. macOS and Windows are not tested in CI.
+CI runs one Linux job on pull requests and pushes to `main`: the unit tests, the Blender 4.2 and 5.2 tests with KTX-Software against both builds, and the importer and GPU rendering tests. Changes to only Markdown files or `LICENSE` skip it. macOS and Windows are not tested in CI.
