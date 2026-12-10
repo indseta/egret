@@ -1,13 +1,15 @@
 import functools
 import json
-import mimetypes
 import os
-import tempfile
 import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
+# >>> full edition
+import mimetypes
+import tempfile
+# <<< full edition
 
 import bpy
 from bpy.app.handlers import persistent
@@ -22,7 +24,9 @@ from .schema import GameField, SchemaError, find_schema, parse_schema, schema_in
 
 MESH_TYPES = {"MESH", "CURVE", "SURFACE", "FONT"}
 LAYER_COUNT = 32
+# >>> full edition
 BEVY_AXES = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
+# <<< full edition
 CLIPBOARD_TYPE = "egret"
 CLIPBOARD_TYPES = {CLIPBOARD_TYPE, "bevy_components"}
 CLIPBOARD_VERSION = 1
@@ -957,6 +961,7 @@ def asset_path(path):
         return path.name, None
     root = next((folder for folder in folders if (folder.parent / "Cargo.toml").is_file()), folders[0])
     return path.relative_to(root).as_posix(), root
+# >>> full edition
 
 
 def bevy_view(view_matrix):
@@ -988,6 +993,7 @@ def image_to_png(data, mime_type):
         finally:
             bpy.data.images.remove(image)
         return target.read_bytes()
+# <<< full edition
 
 
 class glTF2ExportUserExtension:

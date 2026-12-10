@@ -21,9 +21,13 @@ import gpu
 import numpy
 from mathutils import Matrix, Quaternion, Vector
 
-from sample_scene import COMPRESSED_FIXTURES, CUBEMAP, FIXTURE, IRRADIANCE_VOLUME, LIGHTMAP, PROP, SCHEMA, add_component, add_empty, add_instance, add_light, add_material, add_mesh, add_prefab, animate, apply_lod_preset, build_sample_scene, clear_scene, define_component, export_props, export_sample_scene, install_addon, layers, move_to, pick_sound, read_gltf, select, set_fields, uninstall_addon, use_game_schema
+from sample_scene import COMPRESSED_FIXTURES, CUBEMAP, EDITION, FIXTURE, IRRADIANCE_VOLUME, LIGHTMAP, PROP, SCHEMA, add_component, add_empty, add_instance, add_light, add_material, add_mesh, add_prefab, animate, apply_lod_preset, build_sample_scene, clear_scene, define_component, export_props, export_sample_scene, install_addon, layers, move_to, pick_sound, read_gltf, select, set_fields, uninstall_addon, use_game_schema
+from scripts.build_addon import build
 
 LAYOUT = bpy.types.UILayout.bl_rna
+FULL = EDITION == "full"
+full_edition = unittest.skipUnless(FULL, "The platform edition leaves out texture compression and Play")
+FULL_OPERATORS = ("egret.cancel_export", "egret.play", "egret.stop_game", "egret.show_game_output")
 ICONS = set(LAYOUT.functions["label"].parameters["icon"].enum_items.keys())
 CHILD_LAYOUTS = {"row", "column", "box", "split", "grid_flow", "column_flow"}
 DEFAULT_COLLIDER = {"size": [1.0, 1.0, 1.0], "radius": 0.5, "height": 1.0, "offset": [0.0, 0.0, 0.0], "sensor": False, "events": False, "collision_only": False, "friction": 0.5, "restitution": 0.0, "memberships": 1, "filters": 4294967295}
@@ -298,10 +302,15 @@ def tearDownModule():
         raise AssertionError("Egret did not unregister cleanly")
 
 
-def _encoder_available():
+def _standalone_encoder():
     spec = importlib.util.spec_from_file_location("bevy_encoder", Path(__file__).resolve().parents[2] / "egret_blender" / "encoder.py")
     encoder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(encoder)
+    return encoder
+
+
+def _encoder_available():
+    encoder = _standalone_encoder()
     try:
         encoder.check_encoder()
     except encoder.EncoderError:
@@ -577,9 +586,12 @@ class TestRegistration(unittest.TestCase):
         self.assertTrue(hasattr(bpy.types.Scene, "bevy_collision_layers"))
         self.assertTrue(hasattr(bpy.types.Scene, "bevy_component_overview"))
         self.assertTrue(hasattr(bpy.types.Collection, "bevy_prefab"))
-        for idname in ("egret.fit_collider", "egret.add", "egret.remove", "egret.duplicate", "egret.copy_component_to_selected", "egret.reset", "egret.move", "egret.lod_preset", "egret.set_collision_layers", "egret.pick_sound", "egret.pick_file", "egret.define_fields", "egret.definition_add", "egret.definition_remove", "egret.field_add", "egret.field_remove", "egret.field_move", "egret.copy_to_selected", "egret.validate", "egret.cancel_export", "egret.unwrap_lightmap", "egret.bake_lighting", "egret.play", "egret.stop_game", "egret.show_game_output", "egret.cancel_bake", "egret.export_all_scenes", "egret.copy_component", "egret.copy_components", "egret.paste_components", "egret.save_preset", "egret.apply_preset", "egret.remove_preset", "egret.edit_as_text", "egret.apply_text", "egret.select_by_component", "export_scene.bevy_gltf"):
+        for idname in ("egret.fit_collider", "egret.add", "egret.remove", "egret.duplicate", "egret.copy_component_to_selected", "egret.reset", "egret.move", "egret.lod_preset", "egret.set_collision_layers", "egret.pick_sound", "egret.pick_file", "egret.define_fields", "egret.definition_add", "egret.definition_remove", "egret.field_add", "egret.field_remove", "egret.field_move", "egret.copy_to_selected", "egret.validate", "egret.unwrap_lightmap", "egret.bake_lighting", "egret.cancel_bake", "egret.export_all_scenes", "egret.copy_component", "egret.copy_components", "egret.paste_components", "egret.save_preset", "egret.apply_preset", "egret.remove_preset", "egret.edit_as_text", "egret.apply_text", "egret.select_by_component", "export_scene.bevy_gltf"):
             self.assertTrue(_operator_exists(idname), idname)
-        for idname in ("BEVY_MT_component_add", "BEVY_MT_component_add_physics", "BEVY_MT_component_add_rendering", "BEVY_MT_component_add_lighting", "BEVY_MT_component_add_presets", "BEVY_MT_component_remove_presets", "BEVY_MT_component_context_menu", "BEVY_MT_object_context_menu", "BEVY_MT_object_menu", "BEVY_MT_select_by_component", "BEVY_PT_object_properties", "BEVY_PT_view_sidebar", "BEVY_PT_view_overview", "BEVY_PT_view_export", "BEVY_PT_view_play", "BEVY_PT_scene_definitions", "BEVY_PT_scene_collision_layers", "BEVY_PT_collection_prefab", "BEVY_PT_world_sky", "BEVY_PT_world_ambient_light", "BEVY_PT_overlay", "BEVY_UL_definitions", "BEVY_UL_fields", "BEVY_UL_objects"):
+        for idname in FULL_OPERATORS:
+            self.assertEqual(_operator_exists(idname), FULL, idname)
+        self.assertEqual(hasattr(bpy.types, "BEVY_PT_view_play"), FULL)
+        for idname in ("BEVY_MT_component_add", "BEVY_MT_component_add_physics", "BEVY_MT_component_add_rendering", "BEVY_MT_component_add_lighting", "BEVY_MT_component_add_presets", "BEVY_MT_component_remove_presets", "BEVY_MT_component_context_menu", "BEVY_MT_object_context_menu", "BEVY_MT_object_menu", "BEVY_MT_select_by_component", "BEVY_PT_object_properties", "BEVY_PT_view_sidebar", "BEVY_PT_view_overview", "BEVY_PT_view_export", "BEVY_PT_scene_definitions", "BEVY_PT_scene_collision_layers", "BEVY_PT_collection_prefab", "BEVY_PT_world_sky", "BEVY_PT_world_ambient_light", "BEVY_PT_overlay", "BEVY_UL_definitions", "BEVY_UL_fields", "BEVY_UL_objects"):
             self.assertTrue(hasattr(bpy.types, idname), idname)
         for idname in ("BEVY_GGT_collider_handles", "BEVY_GGT_range_handles", "BEVY_GGT_light_handles", "BEVY_GGT_audio_handles"):
             self.assertIsNotNone(bpy.types.GizmoGroup.bl_rna_get_subclass_py(idname), idname)
@@ -589,9 +601,11 @@ class TestRegistration(unittest.TestCase):
         self.assertEqual(bpy.types.BEVY_PT_overlay.bl_parent_id, "VIEW3D_PT_overlay")
         self.assertEqual((bpy.types.BEVY_PT_object_properties.bl_label, bpy.types.BEVY_PT_object_properties.bl_context), ("Components", "object"))
         self.assertIn(addon.menu.export_menu, bpy.types.TOPBAR_MT_file_export._dyn_ui_initialize())
-        self.assertIn(addon.menu.export_status, bpy.types.STATUSBAR_HT_header._dyn_ui_initialize())
         self.assertIn(addon.menu.bake_status, bpy.types.STATUSBAR_HT_header._dyn_ui_initialize())
-        self.assertIn(addon.menu.play_status, bpy.types.STATUSBAR_HT_header._dyn_ui_initialize())
+        if FULL:
+            self.assertIn(addon.menu.export_status, bpy.types.STATUSBAR_HT_header._dyn_ui_initialize())
+            self.assertIn(addon.menu.play_status, bpy.types.STATUSBAR_HT_header._dyn_ui_initialize())
+            self.assertEqual(bpy.context.preferences.addons[addon.__name__].preferences.ktx_path, "")
         self.assertFalse([handler for handler in bpy.app.handlers.save_pre if handler.__module__.startswith(addon.__name__)])
         self.assertEqual({handler for handler in bpy.app.handlers.load_post if handler.__module__.startswith(addon.__name__)}, {addon.system.problems_changed, addon.changes.forget_revisions})
         self.assertIn(addon.operator.export_on_save, bpy.app.handlers.save_post)
@@ -605,7 +619,16 @@ class TestRegistration(unittest.TestCase):
             self.assertIn(addon.changes.depsgraph_changed, getattr(bpy.app.handlers, name))
         for name in ("undo_post", "redo_post", "load_post"):
             self.assertIn(addon.changes.forget_revisions, getattr(bpy.app.handlers, name))
-        self.assertEqual(bpy.context.preferences.addons[addon.__name__].preferences.ktx_path, "")
+
+    def test_edition_decides_texture_compression_and_play(self):
+        self.assertEqual((hasattr(addon, "encoder"), hasattr(addon, "play")), (FULL, FULL))
+        self.assertEqual("texture_compression" in addon.property.EXPORT_OPTIONS, FULL)
+        self.assertEqual(hasattr(addon.export, "running_export"), FULL)
+
+    def test_zip_passes_blender_ext_validate(self):
+        tool = Path(bpy.utils.system_resource("SCRIPTS")) / "addons_core" / "bl_pkg" / "cli" / "blender_ext.py"
+        result = subprocess.run([sys.executable, str(tool), "validate", str(build(EDITION))], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_registers_with_restricted_blend_data(self):
         bpy.ops.preferences.addon_disable(module=addon.__name__)
@@ -1736,13 +1759,14 @@ class TestPanels(unittest.TestCase):
         with _remembered_exports():
             addon.panel.BEVY_PT_view_export.draw(panel, bpy.context)
         self.assertEqual(_again_buttons(panel.layout), [("Bevy glTF (.glb)...", False)])
-        self.assertEqual([name for name, bound, layout in panel.layout.calls if name == "prop"], [])
+        self.assertEqual([(bound["data"], bound["property"]) for name, bound, layout in panel.layout.calls if name == "prop"], [(bpy.context.scene.bevy_game, "folder")])
+        self.assertIn("Game Project", panel.layout.texts())
         panel = FakePanel(self)
         with _remembered_exports(glb="//level.glb"):
             addon.panel.BEVY_PT_view_export.draw(panel, bpy.context)
         self.assertEqual(_again_buttons(panel.layout), [("Export Again (level.glb)", True), ("Bevy glTF (.glb)...", False)])
         self.assertEqual(panel.layout.operators()[0], "export_scene.bevy_gltf")
-        self.assertEqual([(bound["data"], bound["text"]) for name, bound, layout in panel.layout.calls if name == "prop"], [(bpy.context.scene.bevy_glb_export, "Export on Save")])
+        self.assertEqual([(bound["data"], bound["text"]) for name, bound, layout in panel.layout.calls if name == "prop"], [(bpy.context.scene.bevy_glb_export, "Export on Save"), (bpy.context.scene.bevy_game, "")])
 
     def test_export_all_scenes_needs_more_than_one_scene(self):
         menu = FakePanel(self)
@@ -1775,6 +1799,7 @@ class TestPanels(unittest.TestCase):
         again = bpy.ops.export_scene.bevy_gltf.get_rna_type().properties["again"]
         self.assertTrue(again.is_hidden and again.is_skip_save)
 
+    @full_edition
     def test_status_bar_shows_running_exports(self):
         header = FakePanel(self)
         addon.menu.export_status(header, bpy.context)
@@ -1817,6 +1842,7 @@ class TestPanels(unittest.TestCase):
         self.assertFalse(Path(directory.name).exists())
         self.assertEqual(addon.operator._bakes, {})
 
+    @full_edition
     def test_unregister_stops_running_exports(self):
         task = mock.Mock()
         directory = tempfile.TemporaryDirectory()
@@ -1828,9 +1854,11 @@ class TestPanels(unittest.TestCase):
         self.assertEqual(addon.export._exports, {})
 
     def test_cancelled_dialogs_have_nothing_to_stop(self):
-        self.assertIsNone(addon.operator.BEVY_OT_export_gltf.cancel(SimpleNamespace(_job=None), bpy.context))
+        if FULL:
+            self.assertIsNone(addon.operator.BEVY_OT_export_gltf.cancel(SimpleNamespace(_job=None), bpy.context))
         self.assertIsNone(addon.operator.BEVY_OT_bake_lighting.cancel(SimpleNamespace(_task=None), bpy.context))
 
+    @full_edition
     def test_export_dialog_texture_compression(self):
         include = ["export_on_save", "texture_compression"]
         expected = {
@@ -1852,16 +1880,34 @@ class TestPanels(unittest.TestCase):
         props = operator.layout.props()
         self.assertEqual(props[:3], ["export_format", "export_copyright", "will_save_settings"])
         self.assertLess(props.index("use_selection"), props.index("export_apply"))
-        self.assertEqual(props[-2:], ["export_on_save", "texture_compression"])
+        self.assertEqual(props[-2:], ["export_on_save", "texture_compression"] if FULL else [props[-2], "export_on_save"])
         texts = operator.layout.texts()
         self.assertLess(texts.index("Include"), texts.index("Bevy"))
-        self.assertLess(texts.index("Bevy"), texts.index("Texture Compression"))
-        self.assertLess(texts.index("Texture Compression"), texts.index("Checks"))
+        self.assertLess(texts.index("Bevy"), texts.index("Checks"))
+        if FULL:
+            self.assertLess(texts.index("Bevy"), texts.index("Texture Compression"))
+            self.assertLess(texts.index("Texture Compression"), texts.index("Checks"))
+        else:
+            self.assertNotIn("Texture Compression", texts)
         properties = bpy.ops.export_scene.bevy_gltf.get_rna_type().properties
         self.assertEqual([item.identifier for item in properties["export_format"].enum_items], ["GLB"])
         self.assertEqual({name: properties[name].default for name in ("export_apply", "export_lights", "export_extras", "export_anim_slide_to_zero", "use_active_scene", "will_save_settings")}, dict.fromkeys(("export_apply", "export_lights", "export_extras", "export_anim_slide_to_zero", "use_active_scene", "will_save_settings"), True))
         self.assertTrue(properties["will_save_settings"].is_skip_save)
 
+    def test_preferences_check_the_game_project_folder(self):
+        preferences = bpy.context.preferences.addons[addon.__name__].preferences
+        with tempfile.TemporaryDirectory() as directory:
+            panel = SimpleNamespace(layout=FakeLayout(self), bl_rna=preferences.bl_rna, ktx_path="", schema_path="", game_folder=directory, run_command="cargo run", viewer_folder="")
+            addon.preferences.BEVY_AP_preferences.draw(panel, bpy.context)
+            self.assertEqual(panel.layout.props()[:2], ["game_folder", "schema_path"])
+            self.assertEqual(panel.layout.alerts(), [f"{directory} has no Cargo.toml, pick the folder of your game's Cargo project"])
+            (Path(directory) / "Cargo.toml").write_text("[package]\n", encoding="utf-8")
+            self.assertEqual(addon.project.check_game_folder(directory), Path(directory))
+            with self.assertRaisesRegex(addon.project.FolderError, "does not exist"):
+                addon.project.check_game_folder(Path(directory) / "missing")
+        self.assertEqual("ktx_path" in preferences.bl_rna.properties, FULL)
+
+    @full_edition
     def test_preferences_show_encoder_status(self):
         preferences = bpy.context.preferences.addons[addon.__name__].preferences
         with tempfile.TemporaryDirectory() as directory:
@@ -1871,7 +1917,7 @@ class TestPanels(unittest.TestCase):
                 addon.preferences.BEVY_AP_preferences.draw(panel, bpy.context)
             finally:
                 preferences.ktx_path = ""
-        self.assertEqual(panel.layout.props(), ["ktx_path", "schema_path", "game_folder", "run_command", "viewer_folder"])
+        self.assertEqual(panel.layout.props(), ["game_folder", "schema_path", "ktx_path", "run_command", "viewer_folder"])
         self.assertTrue(panel.layout.alerts()[0].startswith("KTX-Software was not found at "))
         self.assertIn("Install KTX-Software 4.4 or newer", panel.layout.alerts()[1])
         if addon.encoder.find_encoder() is not None:
@@ -4157,7 +4203,7 @@ class TestExport(unittest.TestCase):
         gltf = export_sample_scene(path, export_lights=False, export_yup=True)
         settings = bpy.context.scene.bevy_glb_export
         options = addon.system.export_options(bpy.context.scene)
-        self.assertEqual((_resolved(settings.filepath), options.export_lights, options.export_animations, options.texture_compression), (path, False, True, "DISABLED"))
+        self.assertEqual((_resolved(settings.filepath), options.export_lights, options.export_animations, getattr(options, "texture_compression", "DISABLED")), (path, False, True, "DISABLED"))
         self.assertEqual(set(json.loads(settings.gltf)), set(addon.gltf.GLTF_OPTIONS) & set(bpy.ops.export_scene.gltf.get_rna_type().properties.keys()))
         self.assertNotIn("KHR_lights_punctual", gltf.get("extensionsUsed", []))
         dialog = _open_dialog(addon.operator.BEVY_OT_export_gltf)
@@ -4487,6 +4533,7 @@ class TestExportOptions(unittest.TestCase):
             addon.export.start_export(job, bpy.context)
         job.release()
 
+    @full_edition
     def test_compressed_exports_finish_in_the_background(self):
         add_mesh(bpy.ops.mesh.primitive_cube_add, "later")
         self.scene.bevy_glb_export.texture_compression = "ETC1S"
@@ -4695,7 +4742,7 @@ def _until(check, timeout=20):
         time.sleep(0.02)
 
 
-class TestPlay(unittest.TestCase):
+class TestGameProject(unittest.TestCase):
     def setUp(self):
         clear_scene()
         self.obj = add_mesh(bpy.ops.mesh.primitive_cube_add, "subject")
@@ -4709,12 +4756,13 @@ class TestPlay(unittest.TestCase):
         self.exports.__enter__()
 
     def tearDown(self):
-        addon.operator.stop_games()
-        addon.operator._played.clear()
+        if FULL:
+            addon.operator.stop_games()
+            addon.operator._played.clear()
+            self.preferences.run_command = addon.play.DEFAULT_COMMAND
+            self.preferences.viewer_folder = ""
         self.exports.__exit__(None, None, None)
         self.preferences.game_folder = ""
-        self.preferences.run_command = addon.play.DEFAULT_COMMAND
-        self.preferences.viewer_folder = ""
         bpy.context.scene.bevy_game.folder = ""
         self.directory.cleanup()
 
@@ -4728,6 +4776,7 @@ class TestPlay(unittest.TestCase):
         addon.panel.BEVY_PT_view_play.draw(panel, bpy.context)
         return panel.layout
 
+    @full_edition
     def test_play_exports_again_and_runs_the_game_with_the_view(self):
         self._game(GAME, "{scene}")
         with self.assertRaisesRegex(RuntimeError, "Export the scene once"):
@@ -4753,6 +4802,7 @@ class TestPlay(unittest.TestCase):
         self.assertEqual(bpy.ops.egret.show_game_output(), {"FINISHED"})
         self.assertEqual(bpy.data.texts[addon.operator.OUTPUT_TEXT].as_string().splitlines(), game.output())
 
+    @full_edition
     def test_play_restarts_and_stops_the_game(self):
         self._game("import time\nprint('ready', flush=True)\ntime.sleep(60)\n", "")
         self.assertEqual(bpy.ops.export_scene.bevy_gltf(filepath=str(self.glb)), {"FINISHED"})
@@ -4776,6 +4826,7 @@ class TestPlay(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             bpy.ops.egret.stop_game()
 
+    @full_edition
     def test_failed_games_explain_why(self):
         self._game("import sys\nprint(\"thread 'main' panicked at src/main.rs:3:5:\")\nprint('No scene file')\nsys.exit(101)\n", "")
         self.assertEqual(bpy.ops.export_scene.bevy_gltf(filepath=str(self.glb)), {"FINISHED"})
@@ -4783,6 +4834,7 @@ class TestPlay(unittest.TestCase):
         self.assertTrue(addon.operator.last_game().wait(20))
         self.assertIn("my_game stopped with exit code 101: No scene file", " ".join(self._panel().texts()))
 
+    @full_edition
     def test_play_finds_the_game_project_or_the_viewer(self):
         with self.assertRaisesRegex(addon.play.PlayError, "Set the game project folder"):
             addon.project.play_target(bpy.context)
@@ -4795,7 +4847,7 @@ class TestPlay(unittest.TestCase):
         self.assertIn("Opens the scene in the importer's viewer", self._panel().texts())
         self.preferences.game_folder = str(self.project)
         self.assertEqual(addon.project.play_target(bpy.context), (self.project, "cargo run"))
-        self.assertEqual(next(bound["placeholder"] for name, bound, layout in self._panel().calls if name == "prop" and bound["property"] == "folder"), str(self.project))
+        self.assertNotIn("folder", [bound["property"] for name, bound, layout in self._panel().calls if name == "prop"])
         other = Path(self.directory.name) / "other"
         other.mkdir()
         bpy.context.scene.bevy_game.folder = str(other)
@@ -4805,6 +4857,16 @@ class TestPlay(unittest.TestCase):
         panel = SimpleNamespace(layout=FakeLayout(self), bl_rna=self.preferences.bl_rna, ktx_path="", schema_path="", game_folder=str(other), run_command="cargo run", viewer_folder=str(other))
         addon.preferences.BEVY_AP_preferences.draw(panel, bpy.context)
         self.assertEqual([text for text in panel.layout.alerts() if str(other) in text], [f"{other} has no Cargo.toml, pick the folder of your game's Cargo project", f"{other} has no viewer example, pick the egret_bevy folder"])
+
+    def test_the_export_panel_sets_the_game_project_of_this_file(self):
+        def export():
+            panel = FakePanel(self)
+            addon.panel.BEVY_PT_view_export.draw(panel, bpy.context)
+            return next(bound for name, bound, layout in panel.layout.calls if name == "prop" and bound["property"] == "folder")
+
+        self.assertEqual(export()["placeholder"], "Folder with your game's Cargo.toml")
+        self.preferences.game_folder = str(self.project)
+        self.assertEqual(export()["placeholder"], str(self.project))
 
     def test_exports_default_into_the_game_project(self):
         name = addon.files.snake_case(bpy.context.scene.name)
@@ -4880,6 +4942,7 @@ class TestPlay(unittest.TestCase):
             self.preferences.game_folder = ""
             use_game_schema(None)
 
+    @full_edition
     def test_the_viewport_view_uses_bevy_axes(self):
         values = [float(value) for value in addon.system.bevy_view(Matrix.Translation((1, 2, 3)).inverted()).split(",")]
         self.assertEqual([round(value, 5) for value in values[:3]], [1, 3, -2])
@@ -5078,7 +5141,7 @@ class TestPrefabs(unittest.TestCase):
         self.assertIn("at_collection_center", props)
         for name in ("export_on_save", "use_selection", "will_save_settings"):
             self.assertNotIn(name, props)
-        self.assertIn("texture_compression", props)
+        self.assertEqual("texture_compression" in props, FULL)
         self.assertIn("No problems found", operator.layout.texts())
 
     def test_exporting_a_prefab_records_it(self):
@@ -5580,7 +5643,7 @@ class TestBakeLighting(unittest.TestCase):
         _gi, volume = self._probe("gi", "IRRADIANCE_VOLUME", bake_voxels=(3, 2, 1))
         _floor, lightmap = self._lightmapped(resolution="128")
         self.assertEqual(bpy.ops.egret.bake_lighting(), {"FINISHED"})
-        path, _version = addon.encoder.check_encoder()
+        path, _version = _standalone_encoder().check_encoder()
         for item in (reflection, volume, lightmap):
             result = subprocess.run([str(path), "validate", bpy.path.abspath(item.probe_file)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, f"{item.probe_file}: {result.stdout}{result.stderr}")
@@ -5818,6 +5881,7 @@ def _material_summary(gltf):
     return [resolve(material) for material in gltf["materials"]]
 
 
+@full_edition
 @unittest.skipUnless(os.environ.get("EGRET_REQUIRE_KTX") or _encoder_available(), "KTX-Software is not installed")
 class TestTextureCompression(unittest.TestCase):
     @classmethod
@@ -5941,6 +6005,7 @@ class TestTextureCompression(unittest.TestCase):
         self.assertEqual(cache.parent.name, "egret")
 
 
+@full_edition
 class TestTextureCompressionErrors(unittest.TestCase):
     def setUp(self):
         clear_scene()

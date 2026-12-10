@@ -29,12 +29,14 @@ EVENTS_KEY = "collider_events_value"
 COMPONENT_FILTERS = [("ALL", "All Components", "Objects with any Bevy component", "PROPERTIES", 1000)] + COMPONENT_TYPES
 AUDIO_FORMATS = (".ogg", ".oga", ".spx", ".wav", ".mp3", ".flac")
 PATH_OPTIONS = {"PATH_SUPPORTS_BLEND_RELATIVE"} if "is_path_supports_blend_relative" in bpy.types.Property.bl_rna.properties else set()
+# >>> full edition
 TEXTURE_COMPRESSION = [
     ("DISABLED", "Disabled", "Export ordinary embedded textures"),
     ("ETC1S", "ETC1S", "Compress every texture as ETC1S KTX2, for the smallest files"),
     ("UASTC", "UASTC", "Compress every texture as UASTC KTX2, for the best quality"),
     ("AUTOMATIC", "Automatic", "UASTC for normal maps, data textures such as metallic-roughness and pixel art with Closest sampling, ETC1S for other color textures"),
 ]
+# <<< full edition
 
 FIELD_TYPES = [
     ("FLOAT", "Float", "Decimal number, read as f32", 0),
@@ -278,11 +280,13 @@ class BEVY_PG_bake_settings(bpy.types.PropertyGroup):
 
 class ExportOptions:
     export_on_save: BoolProperty(name="Export on Save", description="Export the scene again with these settings every time the .blend file is saved, so a game built with Bevy's file_watcher feature reloads it", default=False)
+    # >>> full edition
     texture_compression: EnumProperty(name="Texture Compression", description="Convert textures to KTX2 with KTX-Software and embed them in the GLB", items=TEXTURE_COMPRESSION, default="DISABLED")
     etc1s_quality: IntProperty(name="ETC1S Quality", description="Higher keeps more detail in ETC1S textures and makes them larger", default=128, min=1, max=255)
     etc1s_effort: IntProperty(name="ETC1S Effort", description="Higher encodes ETC1S textures more slowly with slightly better quality", default=2, min=0, max=6)
     uastc_quality: IntProperty(name="UASTC Quality", description="Higher encodes UASTC textures more slowly with better quality", default=2, min=0, max=4)
     uastc_zstd: IntProperty(name="UASTC Supercompression", description="Zstandard level that shrinks UASTC textures in the file, 0 turns it off", default=18, min=0, max=22)
+    # <<< full edition
 
 
 EXPORT_OPTIONS = tuple(ExportOptions.__annotations__)

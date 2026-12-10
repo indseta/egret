@@ -6,29 +6,37 @@ from types import SimpleNamespace
 
 import bpy
 
-from .compression import check_encoded, embed_textures, plan_textures, read_glb, write_glb
-from .encoder import HINT, BackgroundEncode, EncoderError, check_encoder, encode
+from .compression import embed_textures, read_glb, write_glb
 from .files import write_if_changed
 from .gltf import LIMITS
 from .prefab import collection_export, prefab_file, prefab_fingerprint, prefab_fresh, prefab_order, prefab_settings, remember_prefab, scene_export
-from .preferences import encoder_path, texture_cache
 from .probe import FILE_KINDS, embed_files
 from .project import game_assets
 from .property import EXPORT_OPTIONS
-from .system import bevy_export, component_of, components_for, export_options, exported_objects, forget_older_settings, gltf_defaults, image_to_png, prop_export, redraw_status_bars, redraw_viewports
+from .system import bevy_export, component_of, components_for, export_options, exported_objects, forget_older_settings, gltf_defaults, prop_export
 from .validation import check_game_paths, check_objects, check_scene, count, describe
+# >>> full edition
+from .compression import check_encoded, plan_textures
+from .encoder import HINT, BackgroundEncode, EncoderError, check_encoder, encode
+from .preferences import encoder_path, texture_cache
+from .system import image_to_png, redraw_status_bars, redraw_viewports
+# <<< full edition
 
 EXPORT_LABEL = "Bevy glTF (.glb)"
 PROGRESS_INTERVAL = 0.1
 SKIPPED_SHOWN = 3
+# >>> full edition
 ENCODER_OPTIONS = ("etc1s_quality", "etc1s_effort", "uastc_quality", "uastc_zstd")
+# <<< full edition
 READ_ERROR = "Could not embed {name} in the scene: {reason}"
-
+# >>> full edition
 _exports = {}
+# <<< full edition
 
 
 class ExportError(Exception):
     pass
+# >>> full edition
 
 
 class ExportCancelled(ExportError):
@@ -51,6 +59,7 @@ def stop_exports():
         bpy.context.window_manager.event_timer_remove(timer)
         job.release()
     _exports.clear()
+# <<< full edition
 
 
 def export_path(filepath):
@@ -110,8 +119,15 @@ def scene_issues(options, objects, destination, world=True):
 def start_export(job, context, background=False):
     job.check(context)
     job.export()
-    if job.encoder is None:
-        return job.write()
+    # >>> full edition
+    if job.encoder is not None:
+        return _start_encoding(job, context, background)
+    # <<< full edition
+    return job.write()
+# >>> full edition
+
+
+def _start_encoding(job, context, background):
     jobs = job.texture_jobs()
     window_manager = context.window_manager
     if background and context.window is not None:
@@ -142,6 +158,7 @@ def finish_export(job, context):
     if task.error is not None:
         raise ExportError(f"Texture compression failed: {task.error}")
     return job.write(task.results)
+# <<< full edition
 
 
 def _read_file(path):
@@ -207,9 +224,11 @@ class SceneExport:
     def directory(self):
         return self._directory.name if self._directory is not None else None
 
+    # >>> full edition
     def encoder_settings(self):
         return {name: getattr(self.options, name) for name in ENCODER_OPTIONS}
 
+    # <<< full edition
     def texture_jobs(self):
         return [job for prefab in self.prefabs for job in prefab.jobs] + self.textures
 
@@ -221,11 +240,13 @@ class SceneExport:
         errors = [issue for issue in self.issues if issue.level == "ERROR"]
         if errors:
             raise ExportError(f"Cannot export: {describe(errors[0])}")
+        # >>> full edition
         if self.options.texture_compression != "DISABLED":
             try:
                 self.encoder, _version = check_encoder(encoder_path(context))
             except EncoderError as error:
                 raise ExportError(f"{error}. {HINT}") from error
+        # <<< full edition
 
     def export(self):
         collection = self.collection
@@ -249,6 +270,7 @@ class SceneExport:
             return
         gltf, binary = _embed(*read_glb(path.read_bytes()))
         self._scene = SimpleNamespace(gltf=gltf, binary=binary)
+        # >>> full edition
         if self.encoder is None:
             return
         try:
@@ -257,13 +279,16 @@ class SceneExport:
             self.textures = plan_textures(gltf, binary, self.options.texture_compression, convert=image_to_png)
         except ValueError as error:
             raise ExportError(f"Texture compression failed: {error}") from error
+        # <<< full edition
 
     def write(self, encoded=()):
         everything = self.texture_jobs()
+        # >>> full edition
         for job, data in zip(everything, encoded):
             problem = check_encoded(job, data)
             if problem:
                 raise ExportError(f"Texture compression failed: {problem}")
+        # <<< full edition
         before = sum(_texture_bytes(prefab.jobs) for prefab in self.prefabs) + _texture_bytes(self.textures)
         start = 0
         for prefab in self.prefabs:

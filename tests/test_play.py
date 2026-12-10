@@ -52,14 +52,9 @@ def until(check, timeout=20):
 
 
 class FolderTests(unittest.TestCase):
-    def test_game_folders_need_a_cargo_project(self):
+    def test_viewer_folders_need_the_viewer_example(self):
         with tempfile.TemporaryDirectory() as folder:
-            with self.assertRaisesRegex(play.PlayError, "does not exist"):
-                play.check_game_folder(pathlib.Path(folder) / "missing")
-            with self.assertRaisesRegex(play.PlayError, "has no Cargo.toml"):
-                play.check_game_folder(folder)
             (pathlib.Path(folder) / "Cargo.toml").write_text("[package]\n")
-            self.assertEqual(play.check_game_folder(folder), pathlib.Path(folder))
             with self.assertRaisesRegex(play.PlayError, "has no viewer example"):
                 play.check_viewer_folder(folder)
             (pathlib.Path(folder) / "examples").mkdir()

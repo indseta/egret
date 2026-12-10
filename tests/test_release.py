@@ -2,11 +2,15 @@ import importlib.util
 import pathlib
 import tomllib
 import unittest
+from zipfile import ZipFile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("egret_release_notes", ROOT / "scripts" / "release_notes.py")
 release_notes = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release_notes)
+spec = importlib.util.spec_from_file_location("egret_build_addon", ROOT / "scripts" / "build_addon.py")
+build_addon = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build_addon)
 
 ADDON_TAGS = {"3D View", "Add Curve", "Add Mesh", "Animation", "Bake", "Camera", "Compositing", "Development", "Game Engine", "Geometry Nodes", "Grease Pencil", "Import-Export", "Lighting", "Material", "Modeling", "Mesh", "Node", "Object", "Paint", "Pipeline", "Physics", "Render", "Rigging", "Scene", "Sculpt", "Sequencer", "System", "Text Editor", "Tracking", "User Interface", "UV"}
 CHANGELOG = "# Changelog\n\n## 0.5.0 (2026-10-24)\n\n### Added\n\n- Play\n\n## 0.4.0 (2026-10-23)\n\n- Lightmaps\n"
@@ -35,6 +39,41 @@ class TestManifest(unittest.TestCase):
         manifest = tomllib.loads((ROOT / "egret_blender" / "blender_manifest.toml").read_text(encoding="utf-8"))
         uses_clipboard = any("window_manager.clipboard" in path.read_text(encoding="utf-8") for path in (ROOT / "egret_blender").glob("*.py"))
         self.assertEqual("clipboard" in manifest.get("permissions", {}), uses_clipboard)
+
+
+class TestEditions(unittest.TestCase):
+    def test_full_edition_blocks_are_left_out(self):
+        text = "a\n# >>> full edition\nb\n    # <<< full edition\n\n\n\n\nc\n# >>> full edition\nd\n# <<< full edition\n\n"
+        self.assertEqual(build_addon.strip_full_edition(text), "a\n\n\nc\n")
+
+    def test_unbalanced_blocks_stop_the_build(self):
+        for text in ("# >>> full edition\na\n", "a\n# <<< full edition\n", "# >>> full edition\n# >>> full edition\n# <<< full edition\n"):
+            with self.assertRaises(ValueError, msg=text):
+                build_addon.strip_full_edition(text)
+
+    def test_every_source_strips_cleanly(self):
+        for name in build_addon.FILES:
+            if name not in build_addon.FULL_ONLY:
+                build_addon.strip_full_edition((ROOT / "egret_blender" / name).read_text(encoding="utf-8"), name)
+
+    def test_platform_check_finds_what_the_platform_forbids(self):
+        source = "import threading\nimport subprocess\nsys.modules['x'] = None\nfrom .play import GameProcess\n"
+        self.assertEqual(build_addon.platform_problems("x.py", source), ["x.py:2: uses subprocess", "x.py:1: uses threading", "x.py:3: uses sys.modules", "x.py:4: uses Play"])
+        self.assertEqual(build_addon.platform_problems("bake.py", "import subprocess\n"), [])
+        self.assertEqual([problem.split(": ")[0] for problem in build_addon.platform_problems("x.py", "def broken(:\n")], ["x.py:1"])
+
+    def test_platform_zip_leaves_out_texture_compression_and_play(self):
+        with ZipFile(build_addon.build("platform")) as archive:
+            names = set(archive.namelist())
+            texts = {name: archive.read(name).decode("utf-8") for name in names}
+        self.assertTrue({"__init__.py", "bake.py", "blender_manifest.toml", "LICENSE"} <= names)
+        self.assertFalse({"encoder.py", "play.py"} & names)
+        self.assertFalse([name for name, text in texts.items() if build_addon.START in text or build_addon.END in text])
+        self.assertEqual(texts["blender_manifest.toml"], (ROOT / "egret_blender" / "blender_manifest.toml").read_text(encoding="utf-8"))
+
+    def test_full_zip_keeps_every_file(self):
+        with ZipFile(build_addon.build("full")) as archive:
+            self.assertEqual(sorted(archive.namelist()), sorted([*build_addon.FILES, "LICENSE"]))
 
 
 class TestCrate(unittest.TestCase):

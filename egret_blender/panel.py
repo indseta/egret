@@ -6,14 +6,19 @@ import bpy
 from .export import EXPORT_LABEL, remembered
 from .menu import BEVY_MT_component_add, BEVY_MT_component_context_menu, BEVY_MT_object_context_menu, draw_export_again, draw_export_all
 from .metadata import BEVY_LIGHT_RANGE, FIELD_VALUES, PRIMITIVE_SHAPES, invalid_names, joint_limits_inverted, light_amount, light_intensity, light_of, light_unit, validate_items
-from .operator import BEVY_OT_bake_lighting, BEVY_OT_definition_add, BEVY_OT_definition_remove, BEVY_OT_edit_as_text, BEVY_OT_export_gltf, BEVY_OT_field_add, BEVY_OT_field_move, BEVY_OT_field_remove, BEVY_OT_fit_collider, BEVY_OT_lod_preset, BEVY_OT_pick_file, BEVY_OT_pick_sound, BEVY_OT_play, BEVY_OT_reload_schema, BEVY_OT_remove_component, BEVY_OT_select_by_component, BEVY_OT_set_collision_layers, BEVY_OT_show_game_output, BEVY_OT_stop_game, BEVY_OT_unwrap_lightmap, last_game, running_game
-from .play import VIEWER_COMMAND, PlayError, short_line, split_warning
+from .operator import BEVY_OT_bake_lighting, BEVY_OT_definition_add, BEVY_OT_definition_remove, BEVY_OT_edit_as_text, BEVY_OT_export_gltf, BEVY_OT_field_add, BEVY_OT_field_move, BEVY_OT_field_remove, BEVY_OT_fit_collider, BEVY_OT_lod_preset, BEVY_OT_pick_file, BEVY_OT_pick_sound, BEVY_OT_reload_schema, BEVY_OT_remove_component, BEVY_OT_select_by_component, BEVY_OT_set_collision_layers, BEVY_OT_unwrap_lightmap
 from .prefab import prefab_file, prefab_instances, prefab_owner
-from .project import game_folder, play_target
+from .project import game_folder
 from .property import COMPONENT_LABELS, FIELD_LABELS, LAYER_COUNT
 from .schema import short_name
 from .system import ambient_light, component_index, export_options, exported_objects, game_schema, game_types, layer_names, lightmap_uv_map, sky_lights_scene, world_background, world_color
-from .validation import AMBIENT_WITH_SKY, ambient_doubles_sky, check_object, count, draw_issues, draw_message, draw_problem_count, sky_check, texture_check
+from .validation import AMBIENT_WITH_SKY, ambient_doubles_sky, check_object, count, draw_message, draw_problem_count, sky_check, texture_check
+# >>> full edition
+from .operator import BEVY_OT_play, BEVY_OT_show_game_output, BEVY_OT_stop_game, last_game, running_game
+from .play import VIEWER_COMMAND, PlayError, short_line, split_warning
+from .project import play_target
+from .validation import draw_issues
+# <<< full edition
 
 OVERVIEW_ICONS = 4
 
@@ -580,11 +585,14 @@ class BEVY_PT_view_export(bpy.types.Panel):
         if remembered(context.scene):
             column.separator()
             column.prop(context.scene.bevy_glb_export, "export_on_save", text="Export on Save")
+        column.separator()
+        column.label(text="Game Project")
+        folder = game_folder(context)
+        column.prop(context.scene.bevy_game, "folder", text="", placeholder=str(folder) if folder is not None else "Folder with your game's Cargo.toml")
+# >>> full edition
 
 
 def _draw_play_target(layout, context, width):
-    folder = game_folder(context)
-    layout.prop(context.scene.bevy_game, "folder", text="", placeholder=str(folder) if folder is not None else "Game project folder")
     try:
         target, command = play_target(context)
     except PlayError as error:
@@ -635,6 +643,7 @@ class BEVY_PT_view_play(bpy.types.Panel):
         game = last_game()
         if game is not None:
             _draw_game(layout.column(), game, width)
+# <<< full edition
 
 
 class BEVY_UL_definitions(bpy.types.UIList):

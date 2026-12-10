@@ -19,6 +19,7 @@ PROP = Path("props") / "windmill.glb"
 LAMP_POST = Path("props") / "lamp_post.glb"
 LANTERN = Path("props") / "lantern.glb"
 REPOSITORY = "egret_test"
+EDITION = os.environ.get("EGRET_EDITION", "full")
 RAMP_CENTER = (0, 8, 2)
 RAMP_ANGLE = 30
 PROBE_ASSETS = ROOT / "tests" / "blender" / "assets"
@@ -59,7 +60,7 @@ def install_addon():
         bpy.ops.preferences.extension_repo_add(name=REPOSITORY, type="LOCAL", custom_directory=tempfile.mkdtemp(prefix="egret_"), use_custom_directory=True)
     module = f"bl_ext.{repositories[REPOSITORY].module}.egret"
     if module not in bpy.context.preferences.addons:
-        bpy.ops.extensions.package_install_files(filepath=str(build()), repo=repositories[REPOSITORY].module, enable_on_install=True)
+        bpy.ops.extensions.package_install_files(filepath=str(build(EDITION)), repo=repositories[REPOSITORY].module, enable_on_install=True)
     if module not in bpy.context.preferences.addons:
         raise RuntimeError(f"Could not enable {module}")
     return module
