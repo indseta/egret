@@ -1,7 +1,9 @@
 mod component;
+mod container;
 mod extension;
 mod glb;
 mod loader;
+mod mipmap;
 mod transcode;
 
 use bevy::{gltf::{DefaultGltfImageSampler, GltfLoader, GltfPlugin, extensions::GltfExtensionHandlers}, image::{CompressedImageFormatSupport, CompressedImageFormats}, prelude::*};
@@ -19,7 +21,7 @@ impl Plugin for TexturePlugin {
 
     fn cleanup(&self, app: &mut App) {
         let Some(gltf) = gltf_loader(app) else {
-            warn!("GltfPlugin was not found, compressed KTX2 textures and light probe textures in GLB files will not load");
+            warn!("GltfPlugin was not found, so GLB files load without mipmaps for PNG and JPEG textures, and their compressed KTX2 textures and light probe textures will not load");
             return;
         };
         gltf.extensions.write_blocking().push(Box::new(TextureHandles::default()));
