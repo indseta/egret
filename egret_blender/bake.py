@@ -5,7 +5,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import threading
 from collections import deque
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,7 +17,6 @@ from .metadata import WATTS_TO_LUMENS
 from .probe import FILE_KINDS, ktx2_rgb9e5, ktx2_rgba16f
 from .system import collision_only_meshes, component_of, lightmap_uv_map
 
-PACKAGE = "egret_bake"
 PROGRESS_PREFIX = "BEVY_BAKE_PROGRESS"
 SAMPLES_PREFIX = "BEVY_BAKE_SAMPLES"
 ERROR_PREFIX = "BEVY_BAKE_ERROR"
@@ -41,7 +39,7 @@ TANGENTS = numpy.array(((0, 1, 0), (0, 1, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (
 CORNERS = numpy.array(((-1, -1), (1, -1), (1, 1), (-1, 1)), dtype=numpy.float64)
 SKY_MATRIX = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 HIDDEN_RAYS = ("visible_diffuse", "visible_glossy", "visible_transmission", "visible_volume_scatter", "visible_shadow")
-RUNNER = "import importlib, sys, types; package = types.ModuleType({package!r}); package.__path__ = [{path!r}]; sys.modules[{package!r}] = package; importlib.import_module({package!r} + '.bake').run({job!r})"
+RUNNER = "from {package} import bake; bake.run({job!r})"
 
 
 def box_matrix(obj, item):
@@ -454,27 +452,48 @@ def run(job_path):
 
 
 def bake_command(binary, blend, job_path):
-    return [binary, "--background", str(blend), "--python-exit-code", "1", "--python-expr", RUNNER.format(package=PACKAGE, path=str(Path(__file__).parent), job=str(job_path))]
+    return [binary, "--background", str(blend), "--python-exit-code", "1", "--python-expr", RUNNER.format(package=__package__, job=str(job_path))]
 
 
 class BackgroundBake:
+    """A background Blender that bakes. No threads read it: `running` (or `poll`), called from a timer, takes in its output."""
+
     def __init__(self, command, total, scratch=None):
         self.total = total
         self.done = 0
         self.fraction = 0.0
         self.error = None
         self.cancelled = False
+        self.code = None
         self._output = deque(maxlen=20)
+        self._partial = ""
         flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS if sys.platform == "win32" else 0
         environment = {**os.environ, **{name: str(scratch) for name in TEMPORARY_VARIABLES}} if scratch is not None else None
-        self._process = subprocess.Popen([str(part) for part in command], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env=environment, creationflags=flags)
+        handle, log = tempfile.mkstemp(prefix="egret_bake_", suffix=".log", dir=scratch)
+        self._log = Path(log)
+        try:
+            with os.fdopen(handle, "wb") as output:
+                self._process = subprocess.Popen([str(part) for part in command], stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, env=environment, creationflags=flags)
+            self._reader = self._log.open("rb")
+        except OSError:
+            self._log.unlink(missing_ok=True)
+            raise
         _lower_priority(self._process)
-        self._thread = threading.Thread(target=self._read, name="egret_bake", daemon=True)
-        self._thread.start()
 
     @property
     def running(self):
-        return self._thread.is_alive()
+        return not self.poll()
+
+    def poll(self):
+        """Read the output written so far. True once Blender has quit and all of its output is read."""
+        if self.code is not None:
+            return True
+        code = self._process.poll()
+        self._read(final=code is not None)
+        if code is None:
+            return False
+        self._finish(code)
+        return True
 
     def cancel(self):
         self.cancelled = True
@@ -482,13 +501,22 @@ class BackgroundBake:
             self._process.kill()
 
     def wait(self, timeout=None):
-        self._thread.join(timeout)
-        return not self._thread.is_alive()
+        try:
+            self._process.wait(timeout)
+        except subprocess.TimeoutExpired:
+            self.poll()
+            return False
+        return self.poll()
 
-    def _read(self):
-        with self._process.stdout as output:
-            self._parse(output)
-        code = self._process.wait()
+    def _read(self, final):
+        lines = (self._partial + self._reader.read().decode("utf-8", errors="replace")).split("\n")
+        self._partial = "" if final else lines.pop()
+        self._parse(lines)
+
+    def _finish(self, code):
+        self.code = code
+        self._reader.close()
+        self._log.unlink(missing_ok=True)
         if self.cancelled or self.error is not None:
             return
         if code != 0:
@@ -496,8 +524,9 @@ class BackgroundBake:
         elif self.done < self.total:
             self.error = f"Blender stopped after baking {self.done} of {self.total}: {self._output[-1] if self._output else 'no output'}"
 
-    def _parse(self, output):
-        for line in output:
+    def _parse(self, lines):
+        for line in lines:
+            line = line.rstrip("\r")
             if line.startswith(PROGRESS_PREFIX):
                 self.done = int(line.split()[1])
                 self.fraction = 0.0

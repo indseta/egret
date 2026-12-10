@@ -16,7 +16,7 @@ from .metadata import PRIMITIVE_SHAPES, initial_velocities, light_amount, light_
 from .property import JOINT_LABELS
 from .reference import read_scenes
 from .schema import short_name
-from .system import body_members, changes_mesh, children_map, collider_meshes, component_kinds as object_kinds, component_of, components_for, custom_types, export_option, file_path, inherited, mesh_sources, panel_expanded, redraw_viewports, resolving
+from .system import body_members, changes_mesh, children_map, collider_meshes, component_kinds as object_kinds, component_of, components_for, custom_types, export_option, file_path, inherited, mesh_sources, redraw_viewports, resolving
 from .validation import texture_check
 
 DRAW_3D = None
@@ -396,7 +396,7 @@ def see_through(space):
 
 def _previews_shown(context):
     space = context.space_data
-    return panel_expanded() and context.region_data is not None and (space is None or space.overlay.show_overlays)
+    return context.region_data is not None and (space is None or space.overlay.show_overlays)
 
 
 def _scene_children(context):

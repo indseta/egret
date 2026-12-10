@@ -31,8 +31,6 @@ PRESET_FOLDER = os.path.join("presets", "egret")
 OLDER_PRESET_FOLDER = os.path.join("presets", "bevy_components")
 TEXT_OBJECT = "bevy_object"
 TEXT_COMPONENT = "bevy_component"
-PANEL_EXPANDED = True
-PANEL_DRAWN_EXPANDED = True
 PROBLEM_CHANGES = [0, 0.0]
 SCHEMA_CHECK_INTERVAL = 1.0
 
@@ -46,7 +44,7 @@ _resolved = [None]
 _export = [None]
 _gltf_defaults = {}
 _summaries = {}
-_game_schema = {"checked": None, "key": None, "path": None, "types": {}, "error": ""}
+_game_schema = {"checked": None, "blend": None, "key": None, "path": None, "types": {}, "error": ""}
 _variant_items = {}
 
 
@@ -66,35 +64,6 @@ def redraw_properties():
 
 def redraw_status_bars():
     bpy.msgbus.publish_rna(key=(bpy.types.ViewLayer, "name"))
-
-
-def panel_expanded():
-    return PANEL_EXPANDED
-
-
-def panel_header_drawn():
-    global PANEL_DRAWN_EXPANDED
-    PANEL_DRAWN_EXPANDED = False
-    if not bpy.app.timers.is_registered(_apply_panel_state):
-        bpy.app.timers.register(_apply_panel_state, first_interval=0.0)
-
-
-def panel_body_drawn():
-    global PANEL_DRAWN_EXPANDED
-    PANEL_DRAWN_EXPANDED = True
-
-
-def _apply_panel_state():
-    global PANEL_EXPANDED
-    if PANEL_EXPANDED != PANEL_DRAWN_EXPANDED:
-        PANEL_EXPANDED = PANEL_DRAWN_EXPANDED
-        redraw_viewports()
-    return None
-
-
-def stop_panel_tracking():
-    if bpy.app.timers.is_registered(_apply_panel_state):
-        bpy.app.timers.unregister(_apply_panel_state)
 
 
 def overview_index(self):
@@ -693,10 +662,12 @@ def _schema_path():
 
 
 def game_schema(force=False):
+    """The game's schema, read when it is first needed and again when it or the open .blend file changes."""
     now = time.monotonic()
-    if not force and _game_schema["checked"] is not None and now - _game_schema["checked"] < SCHEMA_CHECK_INTERVAL:
+    blend = bpy.data.filepath
+    if not force and _game_schema["checked"] is not None and now - _game_schema["checked"] < SCHEMA_CHECK_INTERVAL and _game_schema["blend"] == blend:
         return _game_schema
-    _game_schema["checked"] = now
+    _game_schema.update(checked=now, blend=blend)
     path = _schema_path()
     try:
         stat = path.stat() if path is not None else None
@@ -740,13 +711,6 @@ def schema_setting_changed(_self, _context):
 def stop_schema_updates():
     if bpy.app.timers.is_registered(_apply_game_types):
         bpy.app.timers.unregister(_apply_game_types)
-
-
-@persistent
-def load_game_types(*_args):
-    game_schema(force=True)
-    stop_schema_updates()
-    apply_game_types()
 
 
 def scene_definition(scene, type_path):
@@ -978,18 +942,6 @@ def definition_renamed(self, context):
             if item.use_fields:
                 item.custom_type = self.name
     apply_definitions(scene)
-
-
-@persistent
-def save_cleanup(_scene):
-    for obj in bpy.data.objects:
-        if obj.library is None:
-            for key in (EXTRAS_KEY, OLDER_EXTRAS_KEY):
-                obj.pop(key, None)
-    for scene in bpy.data.scenes:
-        if scene.library is None:
-            for key in OLDER_SCENE_SETTINGS:
-                scene.pop(key, None)
 
 
 def forget_older_settings(scene):

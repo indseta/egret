@@ -12,7 +12,7 @@ Each component works like a modifier: collapse it, untick it to leave it out of 
 
 ## Viewport previews
 
-Previews are editor-only and are not exported. Set them up under **Overlays > Components** in the 3D Viewport header. They show while the **Components** panel in Properties is expanded. Like Blender's own overlays, they draw through objects in Wireframe and X-Ray, and **In Front** draws them through objects all the time.
+Previews are editor-only and are not exported. Set them up under **Overlays > Components** in the 3D Viewport header. Turn them off there, or with Blender's own Overlays toggle. Like Blender's own overlays, they draw through objects in Wireframe and X-Ray, and **In Front** draws them through objects all the time.
 
 Selecting a **Rigid Body** also draws the colliders that join its body, on it and on the objects under it, with thinner lines, and its label counts them. Selecting one of those colliders draws the rest of its body and names the body in its label, and selecting a **Joint** draws the colliders of the bodies it connects.
 

@@ -7,6 +7,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from contextlib import contextmanager
@@ -269,6 +270,8 @@ import traceback
 import bpy
 
 arguments = sys.argv[1:]
+# Real Blender reads the add-on's extension repository from the saved preferences; this test one lives only in memory
+bpy.context.preferences.extensions.repos.new(name={repository!r}, module={repository!r}, custom_directory={directory!r}, source="USER")
 bpy.ops.wm.open_mainfile(filepath=arguments[arguments.index("--background") + 1])
 try:
     exec(arguments[arguments.index("--python-expr") + 1])
@@ -589,7 +592,8 @@ class TestRegistration(unittest.TestCase):
         self.assertIn(addon.menu.export_status, bpy.types.STATUSBAR_HT_header._dyn_ui_initialize())
         self.assertIn(addon.menu.bake_status, bpy.types.STATUSBAR_HT_header._dyn_ui_initialize())
         self.assertIn(addon.menu.play_status, bpy.types.STATUSBAR_HT_header._dyn_ui_initialize())
-        self.assertIn(addon.system.save_cleanup, bpy.app.handlers.save_pre)
+        self.assertFalse([handler for handler in bpy.app.handlers.save_pre if handler.__module__.startswith(addon.__name__)])
+        self.assertEqual({handler for handler in bpy.app.handlers.load_post if handler.__module__.startswith(addon.__name__)}, {addon.system.problems_changed, addon.changes.forget_revisions})
         self.assertIn(addon.operator.export_on_save, bpy.app.handlers.save_post)
         for menu in (bpy.types.VIEW3D_MT_object, bpy.types.VIEW3D_MT_object_context_menu):
             self.assertIn(addon.menu.object_menu, menu._dyn_ui_initialize())
@@ -1137,15 +1141,11 @@ class TestOperators(unittest.TestCase):
     def test_save_and_reload(self):
         add_component(self.obj, "COLLIDER", collider_shape="SPHERE", collider_radius=2, collider_friction=0.2, collider_memberships=layers(1, 7))
         add_component(self.obj, "RIGID_BODY", rigid_body_kind="DYNAMIC", rigid_body_use_mass=True, rigid_body_mass=7.5)
-        self.obj["egret"] = "stale"
-        self.obj["bevy_components"] = "stale"
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "scene.blend"
             bpy.ops.wm.save_as_mainfile(filepath=str(path))
             bpy.ops.wm.open_mainfile(filepath=str(path))
         obj = bpy.data.objects["subject"]
-        self.assertNotIn("egret", obj)
-        self.assertNotIn("bevy_components", obj)
         self.assertEqual(obj.bevy_component_data.components[0].collider_radius, 2.0)
         self.assertEqual(_stored(obj)["components"][0]["radius"], 2.0)
         self.assertEqual(list(obj.bevy_component_data.components[0].collider_memberships), layers(1, 7))
@@ -2263,10 +2263,13 @@ class TestGameComponents(unittest.TestCase):
         bpy.ops.wm.save_as_mainfile(filepath=str(blend))
         (root / "egret_schema.json").write_bytes(SCHEMA.read_bytes())
         bpy.ops.wm.open_mainfile(filepath=str(blend))
+        self.assertFalse([handler for handler in bpy.app.handlers.load_post if handler.__module__.startswith(addon.__name__) and handler not in (addon.system.problems_changed, addon.changes.forget_revisions)])
+        self.assertEqual(addon.system.game_schema()["path"], root / "egret_schema.json")
+        self.assertTrue(bpy.app.timers.is_registered(addon.system._apply_game_types))
+        addon.system._apply_game_types()
         item = bpy.data.objects["subject"].bevy_component_data.components[0]
         self.assertTrue(item.use_fields)
         self.assertEqual(_stored(bpy.data.objects["subject"])["components"][0]["data"], [3, 2.5])
-        self.assertEqual(addon.system.game_schema()["path"], root / "egret_schema.json")
 
     def test_schema_from_bevy_components_is_still_found(self):
         root = Path(self.directory.name)
@@ -2376,26 +2379,18 @@ class TestViewport(unittest.TestCase):
         self.assertEqual(bpy.context.object, self.obj)
         self.assertFalse(gizmo.poll(bpy.context))
 
-    def test_collapsed_panel_hides_previews(self):
+    def test_previews_follow_the_overlay_toggle_alone(self):
         gizmo = addon.gizmo.BEVY_GGT_collider_handles
         panel_type = addon.panel.BEVY_PT_object_properties
         add_component(self.obj, "COLLIDER", collider_shape="CUBOID")
-        context = SimpleNamespace(region_data=object(), space_data=SimpleNamespace(overlay=SimpleNamespace(show_overlays=True)))
-        panel = FakePanel(self)
-        try:
-            panel_type.draw_header(panel, bpy.context)
-            self.assertTrue(bpy.app.timers.is_registered(addon.system._apply_panel_state))
-            addon.system._apply_panel_state()
-            self.assertFalse(addon.system.panel_expanded())
-            self.assertFalse(addon.overlay._previews_shown(context))
-            self.assertFalse(gizmo.poll(bpy.context))
-        finally:
-            panel_type.draw_header(panel, bpy.context)
-            panel_type.draw(panel, bpy.context)
-            addon.system._apply_panel_state()
-        self.assertTrue(addon.system.panel_expanded())
+        overlay = SimpleNamespace(show_overlays=True)
+        context = SimpleNamespace(region_data=object(), space_data=SimpleNamespace(overlay=overlay))
+        panel_type.draw(FakePanel(self), bpy.context)
+        self.assertNotIn("draw_header", vars(panel_type))
         self.assertTrue(addon.overlay._previews_shown(context))
         self.assertTrue(gizmo.poll(bpy.context))
+        overlay.show_overlays = False
+        self.assertFalse(addon.overlay._previews_shown(context))
 
     def test_gizmo_handles_resize_colliders(self):
         collider = add_component(self.obj, "COLLIDER", collider_shape="CUBOID", collider_size=(2, 4, 6))
@@ -4213,15 +4208,6 @@ class TestExport(unittest.TestCase):
             scene.pop("bevy_gltf_export_settings", None)
             scene.property_unset("bevy_glb_export")
 
-    def test_saving_drops_settings_of_removed_exports(self):
-        scene = bpy.context.scene
-        scene["bevy_bsn_export"] = {"rust_file": "//src/level.rs"}
-        try:
-            addon.system.save_cleanup(scene)
-            self.assertNotIn("bevy_bsn_export", scene)
-        finally:
-            scene.pop("bevy_bsn_export", None)
-
     def test_export_again_needs_an_earlier_export(self):
         with _remembered_exports():
             with self.assertRaisesRegex(RuntimeError, "Nothing to export again yet"):
@@ -5145,7 +5131,9 @@ class TestPrefabs(unittest.TestCase):
 
 def _fake_blender(directory):
     path = Path(directory) / "blender"
-    path.write_text(FAKE_BLENDER.format(python=sys.executable), encoding="utf-8")
+    module = addon.__name__.split(".")[1]
+    repository = next(repository for repository in bpy.context.preferences.extensions.repos if repository.module == module)
+    path.write_text(FAKE_BLENDER.format(python=sys.executable, repository=module, directory=repository.directory), encoding="utf-8")
     path.chmod(0o755)
     return path
 
@@ -5755,6 +5743,7 @@ class TestBackgroundBake(unittest.TestCase):
         task = addon.bake.BackgroundBake([sys.executable, "-c", "import time; print('BEVY_BAKE_PROGRESS 1', flush=True); time.sleep(60)"], 3)
         deadline = time.monotonic() + 30
         while task.done < 1 and time.monotonic() < deadline:
+            task.poll()
             time.sleep(0.05)
         task.cancel()
         self.assertTrue(task.wait(30))
@@ -5768,8 +5757,18 @@ class TestBackgroundBake(unittest.TestCase):
     def test_blender_runs_the_bake_module_from_the_add_on(self):
         command = addon.bake.bake_command("blender", "scene.blend", "bake.json")
         self.assertEqual(command[:6], ["blender", "--background", "scene.blend", "--python-exit-code", "1", "--python-expr"])
-        self.assertIn(repr(str(Path(addon.bake.__file__).parent)), command[6])
-        self.assertIn(".run('bake.json')", command[6])
+        self.assertEqual(command[6], f"from {addon.bake.__package__} import bake; bake.run('bake.json')")
+
+    def test_output_is_read_without_threads(self):
+        task = addon.bake.BackgroundBake([sys.executable, "-c", "import sys, time; print('BEVY_BAKE_PROGRESS 1', flush=True); sys.stdout.write('BEVY_BAKE_SAMP'); sys.stdout.flush(); time.sleep(0.5); print('LES 4 8')"], 2)
+        threads = threading.active_count()
+        deadline = time.monotonic() + 30
+        while task.done < 1 and time.monotonic() < deadline:
+            self.assertTrue(task.running)
+            time.sleep(0.05)
+        self.assertEqual(task.fraction, 0.0)
+        self.assertTrue(task.wait(30))
+        self.assertEqual((task.done, task.fraction, task.error, threading.active_count()), (1, 0.5, "Blender stopped after baking 1 of 2: no output", threads))
 
 
 def _image_state():

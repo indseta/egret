@@ -12,7 +12,7 @@ from .prefab import prefab_file, prefab_instances, prefab_owner
 from .project import game_folder, play_target
 from .property import COMPONENT_LABELS, FIELD_LABELS, LAYER_COUNT
 from .schema import short_name
-from .system import ambient_light, component_index, export_options, exported_objects, game_schema, game_types, layer_names, lightmap_uv_map, panel_body_drawn, panel_header_drawn, sky_lights_scene, world_background, world_color
+from .system import ambient_light, component_index, export_options, exported_objects, game_schema, game_types, layer_names, lightmap_uv_map, sky_lights_scene, world_background, world_color
 from .validation import AMBIENT_WITH_SKY, ambient_doubles_sky, check_object, count, draw_issues, draw_message, draw_problem_count, sky_check, texture_check
 
 OVERVIEW_ICONS = 4
@@ -492,14 +492,10 @@ class BEVY_PT_object_properties(bpy.types.Panel):
     def poll(cls, context):
         return context.object is not None
 
-    def draw_header(self, context):
-        panel_header_drawn()
-
     def draw_header_preset(self, context):
         draw_problem_count(self.layout, context.scene)
 
     def draw(self, context):
-        panel_body_drawn()
         draw_components(self.layout, context, context.object)
 
 
