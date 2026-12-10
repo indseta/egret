@@ -1242,13 +1242,19 @@ fn reloaded_scenes_rebuild_their_components_once() {
     assert_eq!(before[0], ("anchors", 1));
     let ready = app.world().resource::<ReadyInstances>().0;
     let glb = fs::read(directory.join(SCENE)).expect("scene copy");
+    // The file watcher reloads the scene, as after Export on Save. Calling reload() as well
+    // would start a second respawn that can still be running when the counts are compared.
     fs::write(directory.join(SCENE), with_friction(&glb, "crate", 0.3)).expect("changed scene");
-    app.world().resource::<AssetServer>().reload(SCENE);
     let mut reloaded = false;
+    let mut instances = ready;
+    let mut quiet = 0;
     for _ in 0..1000 {
         app.update();
+        let now = app.world().resource::<ReadyInstances>().0;
+        quiet = if now == instances { quiet + 1 } else { 0 };
+        instances = now;
         let friction = colliders(app.world_mut(), "crate").first().and_then(|collider| app.world().get::<Friction>(*collider).copied());
-        if friction == Some(Friction::new(0.3)) && app.world().resource::<ReadyInstances>().0 >= 2 * ready {
+        if friction == Some(Friction::new(0.3)) && instances >= 2 * ready && instances % ready == 0 && quiet >= 50 {
             reloaded = true;
             break;
         }
